@@ -89,9 +89,17 @@ final class ClassTransformer {
             throw new IOException("hook point '" + raw + "' is missing its target symbol");
         }
         Integer index = null;
-        int lastHash = rest.lastIndexOf('#');
-        if (lastHash >= 0) {
-            String indexText = rest.substring(lastHash + 1);
+        int firstHash = rest.indexOf('#');
+        if (firstHash <= 0 || firstHash == rest.length() - 1) {
+            if (kind == PointKind.BEFORE_INVOKE || kind == PointKind.AFTER_INVOKE) {
+                throw new IOException("hook point '" + raw + "' must use <owner>#<name><desc>");
+            }
+            throw new IOException("hook point '" + raw + "' must use <owner>#<name>:<desc>");
+        }
+        String afterFirst = rest.substring(firstHash + 1);
+        int secondHash = afterFirst.indexOf('#');
+        if (secondHash >= 0) {
+            String indexText = afterFirst.substring(secondHash + 1);
             if (!indexText.matches("[0-9]+")) {
                 throw new IOException("invalid hook point index in '" + raw + "'");
             }
@@ -103,10 +111,11 @@ final class ClassTransformer {
             } catch (NumberFormatException e) {
                 throw new IOException("hook point index out of range in '" + raw + "'", e);
             }
-            rest = rest.substring(0, lastHash);
-            if (rest.indexOf('#') >= 0) {
+            afterFirst = afterFirst.substring(0, secondHash);
+            if (afterFirst.indexOf('#') >= 0) {
                 throw new IOException("malformed hook point '" + raw + "'");
             }
+            rest = rest.substring(0, firstHash + 1) + afterFirst;
         }
         if (kind == PointKind.BEFORE_INVOKE || kind == PointKind.AFTER_INVOKE) {
             int hash = rest.indexOf('#');
@@ -187,7 +196,7 @@ final class ClassTransformer {
                 throw new IOException("Mapped class name '" + mappedName + "' is not a valid internal name");
             }
             ClassWriter writer = new ClassWriter(0);
-            Remapper remapper = new Remapper() {
+            Remapper remapper = new Remapper(Opcodes.ASM9) {
                 @Override
                 public String map(String internalName) {
                     return symbols.mapClassReference(internalName);
@@ -438,9 +447,12 @@ final class ClassTransformer {
                                ClassSymbols.MethodSymbol newSymbol,
                                ClassPool pool) throws IOException {
         try {
-            if (!oldSymbol.desc.equals(newSymbol.desc)) {
-                throw new IOException("call-redirect descriptor must remain identical: old "
-                        + oldSymbol.desc + " vs new " + newSymbol.desc);
+            if (!oldSymbol.desc.equals(newSymbol.desc)
+                    && !newSymbol.desc.equals(forwardingDescriptor(oldSymbol.owner, oldSymbol.desc))) {
+                throw new IOException("call-redirect descriptor must be identical to old descriptor "
+                        + oldSymbol.desc + " or the static-forwarding descriptor "
+                        + forwardingDescriptor(oldSymbol.owner, oldSymbol.desc) + " for "
+                        + oldSymbol.owner + "." + oldSymbol.name + "; got " + newSymbol.desc);
             }
             ClassNode node = readClassNode(classBytes, target.owner);
             MethodNode method = findDeclaredMethod(node, target.name, target.desc);
@@ -464,40 +476,66 @@ final class ClassTransformer {
                         + newSymbol.owner + "." + newSymbol.name + newSymbol.desc);
             }
             boolean newOwnerIsInterface = pool.isInterface(newSymbol.owner);
+            String forwardingDesc = forwardingDescriptor(oldSymbol.owner, oldSymbol.desc);
+            boolean sameDescriptor = newSymbol.desc.equals(oldSymbol.desc);
+            boolean staticForwarding = !sameDescriptor && newSymbol.desc.equals(forwardingDesc);
             for (MethodInsnNode invoke : selected) {
                 int opcode = invoke.getOpcode();
-                if (opcode == Opcodes.INVOKESTATIC) {
-                    if (!newInfo.isStatic()) {
-                        throw new IOException("call-redirect replacement target must be static for "
-                                + "invokestatic: " + newSymbol.owner + "." + newSymbol.name
-                                + newSymbol.desc);
+                if (sameDescriptor) {
+                    if (opcode == Opcodes.INVOKESTATIC) {
+                        if (!newInfo.isStatic()) {
+                            throw new IOException("call-redirect replacement target must be static for "
+                                    + "invokestatic: " + newSymbol.owner + "." + newSymbol.name
+                                    + newSymbol.desc);
+                        }
+                    } else {
+                        if (newInfo.isStatic()) {
+                            throw new IOException("call-redirect replacement target must be non-static for "
+                                    + "an instance invoke instruction: " + newSymbol.owner + "."
+                                    + newSymbol.name + newSymbol.desc);
+                        }
                     }
-                } else {
-                    if (newInfo.isStatic()) {
-                        throw new IOException("call-redirect replacement target must be non-static for "
-                                + "an instance invoke instruction: " + newSymbol.owner + "."
-                                + newSymbol.name + newSymbol.desc);
-                    }
-                }
-                if (opcode == Opcodes.INVOKEINTERFACE) {
-                    if (!newOwnerIsInterface) {
-                        throw new IOException("call-redirect invokeinterface target owner must be an "
+                    if (opcode == Opcodes.INVOKEINTERFACE) {
+                        if (!newOwnerIsInterface) {
+                            throw new IOException("call-redirect invokeinterface target owner must be an "
+                                    + "interface: " + newSymbol.owner);
+                        }
+                    } else if (opcode == Opcodes.INVOKEVIRTUAL && newOwnerIsInterface) {
+                        throw new IOException("call-redirect invokevirtual target owner cannot be an "
                                 + "interface: " + newSymbol.owner);
                     }
-                } else if (opcode == Opcodes.INVOKEVIRTUAL && newOwnerIsInterface) {
-                    throw new IOException("call-redirect invokevirtual target owner cannot be an "
-                            + "interface: " + newSymbol.owner);
+                    if (newSymbol.name.equals("<init>") && opcode != Opcodes.INVOKESPECIAL) {
+                        throw new IOException("call-redirect constructor target requires invokespecial");
+                    }
+                    if (newSymbol.name.equals("<clinit>")) {
+                        throw new IOException("call-redirect cannot target <clinit>");
+                    }
+                    invoke.owner = newSymbol.owner;
+                    invoke.name = newSymbol.name;
+                    invoke.desc = oldSymbol.desc;
+                    invoke.itf = newOwnerIsInterface && opcode != Opcodes.INVOKEVIRTUAL;
+                } else if (staticForwarding) {
+                    if (opcode != Opcodes.INVOKEVIRTUAL && opcode != Opcodes.INVOKEINTERFACE) {
+                        throw new IOException("call-redirect static forwarding is only allowed for "
+                                + "invokevirtual or invokeinterface, not opcode " + opcode);
+                    }
+                    if (!newInfo.isStatic()) {
+                        throw new IOException("call-redirect static forwarding target must be static: "
+                                + newSymbol.owner + "." + newSymbol.name + newSymbol.desc);
+                    }
+                    if (newSymbol.name.equals("<clinit>")) {
+                        throw new IOException("call-redirect cannot target <clinit>");
+                    }
+                    invoke.setOpcode(Opcodes.INVOKESTATIC);
+                    invoke.owner = newSymbol.owner;
+                    invoke.name = newSymbol.name;
+                    invoke.desc = newSymbol.desc;
+                    invoke.itf = newOwnerIsInterface;
+                } else {
+                    throw new IOException("call-redirect descriptor change is not a valid static "
+                            + "forwarding descriptor: expected " + forwardingDesc + ", got "
+                            + newSymbol.desc);
                 }
-                if (newSymbol.name.equals("<init>") && opcode != Opcodes.INVOKESPECIAL) {
-                    throw new IOException("call-redirect constructor target requires invokespecial");
-                }
-                if (newSymbol.name.equals("<clinit>")) {
-                    throw new IOException("call-redirect cannot target <clinit>");
-                }
-                invoke.owner = newSymbol.owner;
-                invoke.name = newSymbol.name;
-                invoke.desc = oldSymbol.desc;
-                invoke.itf = newOwnerIsInterface && opcode != Opcodes.INVOKEVIRTUAL;
             }
             return writeClassNode(node, target.owner);
         } catch (IOException e) {
@@ -506,6 +544,10 @@ final class ClassTransformer {
             throw new IOException("call-redirect failed for " + target.owner + "." + target.name
                     + target.desc + ": " + e.getMessage(), e);
         }
+    }
+
+    private static String forwardingDescriptor(String oldOwner, String oldDesc) {
+        return "(" + Type.getObjectType(oldOwner).getDescriptor() + oldDesc.substring(1);
     }
 
     private static ClassNode readClassNode(byte[] bytes, String expectedName) throws IOException {

@@ -1,11 +1,12 @@
-# Sails Patch Spec v3 (Draft)
+# Sails Patch Spec v3
 
 <!-- Git Hub@ Starsai lsClover -->
 
-> **Status: Draft, not yet implemented.** `SailsPatcher` currently accepts
-> [v2](PATCH_SPEC.md) only. This document defines the target semantics of v3,
-> which takes effect when the mapping, bytecode and JSON-merge layers land; see
-> Step 4 in [ARCHITECTURE.md](ARCHITECTURE.md).
+> **Status: Implemented (`spec-version 3`).** `SailsPatcher` accepts both
+> `spec-version 2` and `spec-version 3` and implements the mapping, class
+> injection, bytecode transformation and JSON-merge operations defined here.
+> The v3 operation set is rejected when declared under `spec-version 2`; see
+> [ARCHITECTURE.md](ARCHITECTURE.md) for the patcher design.
 
 v3 extends patch granularity from constant-pool strings and text resources to
 **class injection, bytecode transformation and JSON patching**, so original
@@ -236,11 +237,11 @@ v2's execution model still applies, plus:
    the same class entry apply in written order. An entry written by `class-add`
    is frozen once written and cannot be modified by any later class-layer
    operation: `class-string-replace*` cannot target it, neither the `<owner>`
-   of `hook-inject` nor the `<old-owner>` of `call-redirect` may be an added
-   class (no injecting into its methods or replacing calls inside it), and the
-   same destination cannot be `class-add`ed again. An added class may,
-   however, be referenced as the `<hook-owner>` of `hook-inject` or the
-   `<new-owner>` of `call-redirect`.
+   (target method's class) of `hook-inject` nor the `<owner>` of
+   `call-redirect` may be an added class (no injecting into its methods or
+   replacing calls inside it), and the same destination cannot be `class-add`ed
+   again. An added class may, however, be referenced as the `<hook-owner>` of
+   `hook-inject` or the `<new-owner>` of `call-redirect`.
 3. **Verification:** any transformed or added class that fails parsing,
    remapping, stack-map recomputation or structural verification fails the
    whole patch; no output file is produced.
@@ -329,12 +330,15 @@ An implementation of spec v3 must at least prove:
 - The `<mc_version>-sails.<N>` versioning policy and upstream sync pipeline
   are unchanged.
 
-## Open questions (confirm before implementation)
+## Implementation notes
 
-- How upstream sync pins optional mapping downloads in `upstream.json`
-  (URL, SHA-1, size) while keeping files in a temporary cache never committed.
-- Whether later drops need more injection points (for example `after-new` or
-  exception-handler entries); adding a point or changing semantics requires a
-  new spec version.
+- Upstream sync records optional Mojang mapping descriptors
+  (`downloads.client_mappings` / `downloads.server_mappings`) under a top-level
+  `mappings` object in `upstream.json` when the version metadata provides them.
+  Mapping files are downloaded to a temporary cache, checked for SHA-1 and size,
+  passed to `SailsPatcher` via `--mappings`, and never committed.
+- Additional injection points (for example `after-new` or exception-handler
+  entries) are outside v3; adding a point or changing semantics requires a new
+  spec version.
 
 <!-- G itH ub@ Star sa ilsC lover -->

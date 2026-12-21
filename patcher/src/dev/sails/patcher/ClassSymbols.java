@@ -164,9 +164,51 @@ final class ClassSymbols {
     record ClassSymbol(String internalName) {
     }
 
-    record MethodSymbol(String owner, String name, String desc) {
+    static final class MethodSymbol {
+        final String owner;
+        final String name;
+        final String desc;
+
+        MethodSymbol(String owner, String name, String desc) {
+            this.owner = owner;
+            this.name = name;
+            this.desc = desc;
+        }
+
+        String owner() {
+            return owner;
+        }
+
+        String name() {
+            return name;
+        }
+
+        String desc() {
+            return desc;
+        }
     }
 
-    record FieldSymbol(String owner, String name, String desc) {
+    static final class FieldSymbol {
+        final String owner;
+        final String name;
+        final String desc;
+
+        FieldSymbol(String owner, String name, String desc) {
+            this.owner = owner;
+            this.name = name;
+            this.desc = desc;
+        }
+
+        String owner() {
+            return owner;
+        }
+
+        String name() {
+            return name;
+        }
+
+        String desc() {
+            return desc;
+        }
     }
 }

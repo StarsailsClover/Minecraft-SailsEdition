@@ -586,6 +586,10 @@ final class JsonPatch {
             }
         }
 
+        private static boolean isDigit(char c) {
+            return c >= '0' && c <= '9';
+        }
+
         private void skipWhitespace() {
             while (pos < text.length()) {
                 char c = text.charAt(pos);

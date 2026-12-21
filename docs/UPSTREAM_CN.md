@@ -16,6 +16,7 @@ Sails Edition 将 Mojang manifest 的版本标识逐字保留为 `mc_version`。
 | `release_time` | Mojang `releaseTime` 字符串 |
 | `metadata` | 版本元数据 JSON 的 URL 与 manifest 中的 SHA-1 |
 | `downloads` | 官方 `client`/`server` 下载描述（`url`、`sha1`、`size`） |
+| `mappings` | 当 Mojang 元数据提供 `client_mappings` / `server_mappings` 时记录可选映射描述（`url`、`sha1`、`size`） |
 
 记录中只有 Mojang 元数据与校验值，不包含 jar 字节。请通过 `bootstrap` 更新，不要手改校验值。若要改为跟踪快照，先在经过审查的提交中把 `channel` 改为 `snapshot`，再等待下一次定时任务。
 
@@ -51,7 +52,7 @@ python3 tools/sails_upstream.py check --no-download --report .devlogs/upstream/c
 
 1. `patchset.json`、`upstream.json`、两个补丁头部、`README.md`、`README_CN.md` 和 `CHANGELOG.md` 的版本与基线一致。
 2. Mojang 版本元数据仍与固定的 `upstream.json` 描述一致（`--offline` 时跳过）。
-3. 将官方 client/server jar 下载到临时缓存，校验 Mojang SHA-1/size，并用 `SailsPatcher.jar` 实际应用补丁（`--offline` 或 `--no-download` 时跳过）。
+3. 将官方 client/server jar 下载到临时缓存，校验 Mojang SHA-1/size，并用 `SailsPatcher.jar` 实际应用补丁（`--offline` 或 `--no-download` 时跳过）。若版本元数据提供 `client_mappings` / `server_mappings`，映射文件同样下载到临时缓存、校验后通过 `--mappings` 传给 patcher（绝不提交）。
 
 退出码：`0` 通过，`1` 一致性/元数据错误，`2` jar 下载或补丁兼容性失败。
 <!-- G itHub @Starsails C lover -->

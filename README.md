@@ -12,18 +12,29 @@ applied locally to an official jar that you already own.
 > Mojang Studios or Microsoft. Non-commercial use only; you must comply with the
 > Minecraft EULA and own a legitimate copy of the game.
 
-## Status: `26.4.1-sails.3`
+## Status: `26.4.1-sails.4`
 
-Upstream sync pipeline release, applied through MDL's native patchset support
+Patch Spec v3 release, applied through MDL's native patchset support
 (`mdl.patchset/v1`, MDL v26.6.0-alpha.4+):
 
-- automated Mojang manifest polling, baseline bootstrap tooling, compatibility
-  reports and CI verification (`tools/sails_upstream.py`,
-  `.github/workflows/upstream-sync.yml`, `.github/workflows/ci.yml`),
-- window title becomes `Minecraft Sails Edition 26.4.1` (patches the title
-  literal in `net.minecraft.client.Minecraft.createTitle()`),
-- adds the original splash line `Sails Edition!` to the main menu rotation,
-- the dedicated-server side has no changes yet and copies the official server
+- complete **Sails Patch Spec v3** engine in `SailsPatcher`: optional
+  `--mappings` ProGuard mapping resolution, `class-add`, `hook-inject`
+  (entry, before-return, before/after-invoke, after-get, after-put),
+  `call-redirect` (same-kind redirects and static forwarding) and RFC 6902
+  `json-patch` with deterministic serialization,
+- fail-closed validation, layered execution, conflict detection, stack-map
+  recomputation, structural verification, deterministic new-entry timestamps,
+  signature stripping and atomic output writes,
+- ASM 9.10.1 is vendored and shaded into the self-contained `SailsPatcher.jar`
+  (no extra runtime dependencies for users),
+- existing visible behavior is unchanged: window title shows
+  `Minecraft Sails Edition 26.4.1` and the main menu includes the original
+  `Sails Edition!` splash line,
+- upstream sync polling, bootstrap tooling and CI verification are retained;
+  when Mojang metadata publishes `client_mappings`/`server_mappings`, the
+  upstream helper pins, verifies in a temporary cache and passes them to the
+  patcher,
+- the dedicated-server side still has no changes and copies the official server
   jar unchanged.
 
 Versioning keeps Mojang's manifest version verbatim as `mc_version` and uses
@@ -82,16 +93,16 @@ uploaded. See [docs/UPSTREAM.md](docs/UPSTREAM.md) for details.
 | --- | --- |
 | `patchset.json` | MDL patchset manifest (`mdl.patchset/v1`) |
 | `upstream.json` | Pinned Mojang baseline manifest and official jar descriptors |
-| `patches/client.patch` | Declarative client patch operations (spec v2) |
-| `patches/server.patch` | Declarative server patch operations (spec v2) |
+| `patches/client.patch` | Declarative client patch operations (spec v3) |
+| `patches/server.patch` | Declarative server patch operations (spec v3) |
 | `patcher/` | Offline patcher source, tests, build scripts and built `SailsPatcher.jar` |
 | `tools/sails_upstream.py` | Mojang status/check/bootstrap helper |
 | `tools/tests/` | Fixture-based unit tests for the upstream helper |
 | `.github/workflows/` | CI verification and scheduled upstream sync |
 | `docs/PATCH_SPEC.md` | Sails Patch Spec v2 reference (EN) |
 | `docs/PATCH_SPEC_CN.md` | Sails 补丁规范 v2 参考（中文） |
-| `docs/PATCH_SPEC_V3.md` | Sails Patch Spec v3 draft — class injection, bytecode hooks, JSON patch (planned, not yet implemented) (EN) |
-| `docs/PATCH_SPEC_V3_CN.md` | Sails 补丁规范 v3 草案（中文） |
+| `docs/PATCH_SPEC_V3.md` | Sails Patch Spec v3 reference — mappings, class injection, bytecode hooks, JSON patch (EN) |
+| `docs/PATCH_SPEC_V3_CN.md` | Sails 补丁规范 v3 参考（中文） |
 | `docs/VERSIONING.md` | Two-layer versioning policy (EN) |
 | `docs/VERSIONING_CN.md` | 版本号规范（中文） |
 | `docs/UPSTREAM.md` | Upstream sync and baseline bootstrap (EN) |
@@ -102,9 +113,9 @@ uploaded. See [docs/UPSTREAM.md](docs/UPSTREAM.md) for details.
 
 ## Patch operations
 
-`patches/<side>.patch` is a tab-separated text spec using Sails Patch Spec v2:
+`patches/<side>.patch` is a tab-separated text spec using Sails Patch Spec v3:
 required `spec-version`, `mc-version`, and `patchset-version` headers first,
-then operations such as:
+then operations. Every v2 operation remains valid:
 
 - `class-string-replace<TAB><class><TAB><from><TAB><to>` and
   `class-string-replace-regex<TAB><class><TAB><regex><TAB><replacement>` for
@@ -115,12 +126,22 @@ then operations such as:
 - `resource-copy` to add or replace jar entries from the patchset directory,
 - `entry-delete` and `entry-delete-prefix` to remove jar entries.
 
-The patcher strips `META-INF/*.SF|RSA|DSA|EC` files when it modifies a jar so
-the patched classes load without the now-invalid Mojang signature. It fails
-closed on missing targets and conflicts, and writes output atomically. Full
-syntax, escapes, and conflict rules are in [docs/PATCH_SPEC.md](docs/PATCH_SPEC.md).
-The planned v3 spec (class injection, bytecode hooks, JSON patch) is in
-[docs/PATCH_SPEC_V3.md](docs/PATCH_SPEC_V3.md) and is not implemented yet.
+V3 adds class-layer and JSON operations, with official Mojang names resolved
+through an optional local `--mappings` ProGuard file:
+
+- `class-add` to remap and inject compiled classes from the patchset,
+- `hook-inject` for entry, before-return, before/after-invoke and
+  after-get/after-put hook calls with exact context descriptors,
+- `call-redirect` for same-kind redirects and static forwarding,
+- `json-patch` for deterministic RFC 6902 JSON edits.
+
+The patcher executes structure → data/text → class layers, strips
+`META-INF/*.SF|RSA|DSA|EC` files when it modifies a jar so the patched classes
+load without the now-invalid Mojang signature, recomputes frames and verifies
+transformed classes, fails closed on missing targets/conflicts/malformed
+mappings, and writes output atomically and deterministically. Full v3 syntax and
+guarantees are in [docs/PATCH_SPEC_V3.md](docs/PATCH_SPEC_V3.md); the v2 base
+grammar reference remains in [docs/PATCH_SPEC.md](docs/PATCH_SPEC.md).
 
 ## Build the patcher
 
@@ -142,10 +163,13 @@ bash patcher/test.sh
 1. **Step 1** — repository bootstrap, offline patcher, first visible patch
    verified end-to-end with MDL.
 2. **Step 2** — Sails Patch Spec v2, versioning policy, patcher self-tests.
-3. **Step 3 (this release)** — automated Mojang sync: poll
+3. **Step 3** — automated Mojang sync: poll
    `version_manifest_v2.json`, bootstrap a new baseline, verify patches against
    official jars, and report conflicts in CI.
-4. **Step 4** — real Sails Edition gameplay/experience changes on top of the
-   synced baseline.
+4. **Step 4 (this release)** — complete Sails Patch Spec v3 infrastructure:
+   mapping resolution, class injection, bytecode hooks, call redirects, JSON
+   patches, ASM-backed verification and deterministic output.
+5. **Step 5** — real Sails Edition gameplay/experience changes on top of the
+   synced baseline (starting with the Drop 1 Echoes design).
 
 See [README_CN.md](README_CN.md) for the Chinese version.

@@ -38,6 +38,12 @@ try {
     }
 
     $tmpJar = Join-Path $work 'SailsPatcher.jar'
+    $licenseSrc = Join-Path $libs 'ASM-LICENSE.txt'
+    if (Test-Path -LiteralPath $licenseSrc) {
+        $meta = Join-Path $classes 'META-INF'
+        [System.IO.Directory]::CreateDirectory($meta) | Out-Null
+        Copy-Item -LiteralPath $licenseSrc -Destination (Join-Path $meta 'ASM-LICENSE.txt') -Force
+    }
     & jar --create --file $tmpJar --main-class dev.sails.patcher.SailsPatcher -C $classes .
     if ($LASTEXITCODE -ne 0) { throw 'jar failed' }
 

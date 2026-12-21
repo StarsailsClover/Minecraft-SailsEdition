@@ -30,6 +30,8 @@ for lib in "${lib_jars[@]}"; do
   (cd "$classes" && unzip -q -o "$lib" -x 'META-INF/*' 'module-info.class' '*/module-info.class')
 done
 
+mkdir -p "$classes/META-INF"
+cp "$libs/ASM-LICENSE.txt" "$classes/META-INF/ASM-LICENSE.txt"
 jar --create --file "$work/SailsPatcher.jar" --main-class dev.sails.patcher.SailsPatcher -C "$classes" .
 # Truncate in place so the build also works on filesystems that restrict unlink.
 cat "$work/SailsPatcher.jar" > "$out"

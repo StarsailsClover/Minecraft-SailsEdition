@@ -59,8 +59,8 @@ the same identifier with a leading `v`: `v26.4.1-sails.1`.
 7. **Not SemVer.** `-sails.<N>` is a fork revision identifier, not a SemVer
    pre-release. Do not use SemVer precedence to compare Sails releases.
 8. **Spec version is separate.** `spec-version` in patch files
-   (`spec-version 2`) identifies the patch grammar; it is independent of the
-   patchset release version.
+   (currently `spec-version 3`) identifies the patch grammar; it is independent
+   of the patchset release version.
 
 ## 3. Relationship to Mojang versioning
 

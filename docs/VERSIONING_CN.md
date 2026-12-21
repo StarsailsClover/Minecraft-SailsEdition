@@ -44,7 +44,7 @@ Sails Edition 使用**两层独立版本号**：Mojang 的版本号只作为上�
 5. **MDL 状态可识别**：MDL 在 `patchset/state.json` 记录 `name`、`version`、`mc_version`；`version` 改变会使包身份失配，从而重新应用补丁。
 6. **窗口标题与发行版本**：游戏窗口标题只显示上游基线 `Minecraft Sails Edition 26.4.1`；Sails 修订号体现在 `patchset.json`、MDL 状态、CHANGELOG 和 Git tag。
 7. **不是 SemVer**：`-sails.<N>` 是分叉修订标识，不按 SemVer 预发布规则比较优先级。
-8. **规范版本独立**：补丁文件里的 `spec-version`（当前为 `spec-version 2`）标识补丁语法版本，与 patchset 发行版本无关。
+8. **规范版本独立**：补丁文件里的 `spec-version`（当前为 `spec-version 3`）标识补丁语法版本，与 patchset 发行版本无关。
 
 ## 3. 是否沿用 Mojang 版本号体系？
 

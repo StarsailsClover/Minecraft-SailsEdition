@@ -1,8 +1,8 @@
-# Sails 补丁规范 v3（草案）
+# Sails 补丁规范 v3
 
 <!-- GitHub@ StarsailsClover -->
 
-> **状态：草案（Draft），尚未实现。** 当前 `SailsPatcher` 仍只接受 [v2](PATCH_SPEC_CN.md)。本文件定义 v3 的目标语义，等映射层、字节码层与 JSON 合并层落地后生效；对应的 Step 4 基建见 [ARCHITECTURE.md](ARCHITECTURE.md)。
+> **状态：已实现（`spec-version 3`）。** `SailsPatcher` 同时接受 `spec-version 2` 与 `spec-version 3`，并实现了本文件定义的映射解析、类注入、字节码变换与 JSON 合并操作。在 `spec-version 2` 文件中声明 v3 专用操作会被拒绝；patcher 设计见 [ARCHITECTURE.md](ARCHITECTURE.md)。
 
 v3 在 v2 之上把补丁粒度从“常量池字符串 + 文本资源”扩展到**类注入、字节码变换与 JSON 合并**，用来承载原创的 Sails 内容模块（新方块、新生物、新物品行为与数据驱动内容）。设计原则与 v2 一致：声明式、fail-closed、确定性输出、原子写出；仓库只保存原创代码与补丁描述，不包含 Minecraft 二进制文件。
 
@@ -117,7 +117,7 @@ call-redirect<TAB><owner><TAB><name><TAB><desc><TAB><old-owner><TAB><old-name><T
 沿用 v2 的执行模型，另加以下规则：
 
 1. **分层执行：** 结构层（`entry-delete*`、`resource-copy`）→ 数据/文本层（文本资源操作、`json-patch`）→ 类层（`class-string-replace*`、`class-add`、`hook-inject`、`call-redirect`）。层内按文件顺序执行。跨层引用的目标在该层开始时必须已存在；目标缺失即失败。
-2. **类操作顺序与新增类固定：** 同一 class 条目上的多个类操作按书写顺序依次应用。`class-add` 写入的新条目写入后即固定，不得再被任何类层操作修改：`class-string-replace*` 不能以它为目标，`hook-inject` 的 `<owner>` 与 `call-redirect` 的 `<old-owner>` 不能是新增类（即不能向新增类的方法注入、也不能替换其内部调用），同一目标也不能再次 `class-add`。但同一补丁文件中此前新增的类可以作为 `hook-inject` 的 `<hook-owner>` 或 `call-redirect` 的 `<new-owner>` 被引用。
+2. **类操作顺序与新增类固定：** 同一 class 条目上的多个类操作按书写顺序依次应用。`class-add` 写入的新条目写入后即固定，不得再被任何类层操作修改：`class-string-replace*` 不能以它为目标，`hook-inject` 的 `<owner>` 与 `call-redirect` 的 `<owner>`（目标方法所在类）不能是新增类（即不能向新增类的方法注入、也不能替换其内部调用），同一目标也不能再次 `class-add`。但同一补丁文件中此前新增的类可以作为 `hook-inject` 的 `<hook-owner>` 或 `call-redirect` 的 `<new-owner>` 被引用。
 3. **校验：** 任一被变换或新增的类在解析、重映射、栈帧重算或结构校验中失败，整个补丁失败且不产出输出文件。
 4. **冲突规则扩展：** `json-patch` 遵守上述冲突规则；v2 既有规则仍然禁止 `resource-copy` 目标与已删除条目被其他操作指向。
 5. **原子性与签名：** 输出先写到目标目录的临时文件，再原子移动到最终位置。只要存在至少一个操作，就移除 `META-INF/*.SF|RSA|DSA|EC`；操作列表为空时逐字节复制原版 jar 并保留签名。
@@ -173,9 +173,9 @@ v3 实现至少必须证明：
 - 不提交或分发官方映射文件与 Mojang jar；映射文件只是临时、校验过的输入。
 - 不改变 `<mc_version>-sails.<N>` 版本号规范与上游同步流水线。
 
-## 未决问题（实现前确认）
+## 实现说明
 
-- 上游同步如何在 `upstream.json` 中固定可选映射下载（URL、SHA-1、大小），同时把文件放在不提交的临时缓存中。
-- 后续 drop 是否需要更多注入点（例如 `after-new` 或异常处理器入口）；新增注入点或改变语义必须递增 spec-version。
+- 上游同步在版本元数据提供 `downloads.client_mappings` / `downloads.server_mappings` 时，将其描述记录在 `upstream.json` 顶层的 `mappings` 对象中；映射文件下载到临时缓存，校验 SHA-1 与大小后通过 `--mappings` 传给 `SailsPatcher`，绝不提交。
+- 更多注入点（例如 `after-new` 或异常处理器入口）不属于 v3；新增注入点或改变语义必须递增 spec-version。
 
 <!-- G itH ub@ Star sa ilsC lover -->

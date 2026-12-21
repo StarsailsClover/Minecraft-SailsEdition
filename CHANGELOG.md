@@ -4,6 +4,44 @@ All notable changes to Minecraft Sails Edition are documented in this file.
 
 <!-- GitHub@ Starsai lsClover -->
 
+## [26.4.1-sails.4] - 2026-12-21
+
+### Added
+
+- **Sails Patch Spec v3** (`spec-version 3`) implemented in `SailsPatcher`
+  while keeping `spec-version 2` accepted:
+  - optional `--mappings <file>` ProGuard mapping resolution for official class,
+    field and method names (mapped symbols must exist; no silent fallback);
+  - `class-add` with remapping of symbolic references and descriptors;
+  - `hook-inject` at `entry`, `before-return`, before/after invoke and
+    after-get/after-put points, including constructor returns and category-2
+    values;
+  - `call-redirect` supporting same-kind redirects and static forwarding
+    (`invokevirtual`/`invokeinterface` → `invokestatic` with receiver
+    prepended);
+  - RFC 6902 `json-patch` (`add`, `remove`, `replace`, `test`) with
+    deterministic two-space UTF-8 serialization, preserved key order and
+    fail-closed validation;
+  - layered execution (structure → data/text → class), conflict checks,
+    stack-map recomputation, structural verification, frozen added classes and
+    byte-identical deterministic output.
+- Vendored ASM 9.10.1 dependencies (BSD-3-Clause, license included in
+  `patcher/libs/ASM-LICENSE.txt` and shaded into `SailsPatcher.jar`).
+- `SailsPatcherV3SelfTest` covering mappings, class injection, every hook point,
+  call redirects, JSON patches, failure modes and deterministic output.
+- Upstream tooling support for spec v3 and optional Mojang mapping descriptors:
+  `upstream.json` records `mappings` when metadata publishes
+  `client_mappings`/`server_mappings`, downloads and verifies them in temporary
+  cache, and passes `--mappings` to the patcher.
+
+### Changed
+
+- Bumped patchset version from `26.4.1-sails.3` to `26.4.1-sails.4`; both
+  built-in patch files now declare `spec-version 3` (title and splash behavior
+  remain unchanged; the server patch stays empty).
+- Updated README, architecture, versioning, upstream and patch Spec v3 docs to
+  reflect the implemented v3 pipeline.
+
 ## [26.4.1-sails.3] - 2026-12-21
 
 ### Added

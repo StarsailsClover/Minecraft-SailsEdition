@@ -16,4 +16,7 @@ offline-reproducible; `build.ps1` / `build.sh` shade them into the single
 
 Source: `https://repo1.maven.org/maven2/org/ow2/asm/<artifact>/9.10.1/`.
 
+The full BSD-3-Clause license text is in `ASM-LICENSE.txt` and is also embedded
+under `META-INF/ASM-LICENSE.txt` inside the shaded `patcher/SailsPatcher.jar`.
+
 <!-- G it H ub @ Star sailsClover -->
