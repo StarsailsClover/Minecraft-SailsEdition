@@ -1,0 +1,9 @@
+# Sails Edition client patch operations.
+# Format: <operation><TAB><argument>...  (paths are jar-internal entry names)
+mc-version	26.4.1
+# v26.4.1-sails.1: show "Minecraft Sails Edition <version>" in the game window title.
+# Patches the title literal in Minecraft.createTitle(); the rest of the title
+# (version name and current server/singleplayer suffix) is still built by the game.
+class-string-replace	net/minecraft/client/Minecraft.class	Minecraft	Minecraft Sails Edition
+# v26.4.1-sails.1: add an original Sails Edition splash line to the main menu rotation.
+resource-append-line	assets/minecraft/texts/splashes.txt	Sails Edition!

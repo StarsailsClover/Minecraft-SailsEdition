@@ -1,0 +1,7 @@
+# Local development / scratch (never part of the patchset package)
+.devlogs/
+.devdocs/
+.scratch/
+patcher/.build/
+*.class
+*.log

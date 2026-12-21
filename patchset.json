@@ -1,0 +1,25 @@
+{
+  "schema": "mdl.patchset/v1",
+  "name": "sails-edition",
+  "version": "26.4.1-sails.1",
+  "mc_version": "26.4.1",
+  "description": "Sails Edition - an unofficial patch-based fork of Minecraft: Java Edition 26.4.1",
+  "files": [],
+  "apply": {
+    "command": "java",
+    "args": [
+      "-jar",
+      "{patchset_dir}/patcher/SailsPatcher.jar",
+      "--input",
+      "{input}",
+      "--output",
+      "{output}",
+      "--mc-version",
+      "{mc_version}",
+      "--side",
+      "{side}",
+      "--patchset-dir",
+      "{patchset_dir}"
+    ]
+  }
+}
