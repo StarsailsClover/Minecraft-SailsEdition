@@ -66,6 +66,7 @@ python3 tools/sails_upstream.py bootstrap 26.4.2 --report .devlogs/upstream/26.4
 | `tools/tests/` | 上游工具夹具单元测试 |
 | `.github/workflows/` | CI 校验与定时上游同步 |
 | `docs/PATCH_SPEC.md` / `docs/PATCH_SPEC_CN.md` | Sails 补丁规范 v2（英 / 中） |
+| `docs/PATCH_SPEC_V3.md` / `docs/PATCH_SPEC_V3_CN.md` | Sails 补丁规范 v3 草案（类注入、字节码注入、JSON 合并；规划中，尚未实现） |
 | `docs/VERSIONING.md` / `docs/VERSIONING_CN.md` | 版本号规范（英 / 中） |
 | `docs/UPSTREAM.md` / `docs/UPSTREAM_CN.md` | 上游同步与基线引导（英 / 中） |
 | `docs/ARCHITECTURE.md` | 补丁流程、patcher 设计与法律边界 |
@@ -81,7 +82,7 @@ python3 tools/sails_upstream.py bootstrap 26.4.2 --report .devlogs/upstream/26.4
 - `resource-copy`：从 patchset 目录向 jar 新增/覆盖条目；
 - `entry-delete`、`entry-delete-prefix`：删除 jar 条目。
 
-patcher 在修改 jar 时会移除 `META-INF/*.SF|RSA|DSA|EC` 签名文件，避免失效的 Mojang 签名导致加载失败；对缺失目标与冲突采用失败关闭（fail-closed），并原子写出结果。完整语法、转义和冲突规则见 [docs/PATCH_SPEC_CN.md](docs/PATCH_SPEC_CN.md)。
+patcher 在修改 jar 时会移除 `META-INF/*.SF|RSA|DSA|EC` 签名文件，避免失效的 Mojang 签名导致加载失败；对缺失目标与冲突采用失败关闭（fail-closed），并原子写出结果。完整语法、转义和冲突规则见 [docs/PATCH_SPEC_CN.md](docs/PATCH_SPEC_CN.md)；规划中的 v3 规范（类注入、字节码注入、JSON 合并）见 [docs/PATCH_SPEC_V3_CN.md](docs/PATCH_SPEC_V3_CN.md)，尚未由 patcher 实现。
 
 ## 构建与测试 patcher
 

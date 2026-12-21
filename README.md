@@ -90,6 +90,8 @@ uploaded. See [docs/UPSTREAM.md](docs/UPSTREAM.md) for details.
 | `.github/workflows/` | CI verification and scheduled upstream sync |
 | `docs/PATCH_SPEC.md` | Sails Patch Spec v2 reference (EN) |
 | `docs/PATCH_SPEC_CN.md` | Sails 补丁规范 v2 参考（中文） |
+| `docs/PATCH_SPEC_V3.md` | Sails Patch Spec v3 draft — class injection, bytecode hooks, JSON patch (planned, not yet implemented) (EN) |
+| `docs/PATCH_SPEC_V3_CN.md` | Sails 补丁规范 v3 草案（中文） |
 | `docs/VERSIONING.md` | Two-layer versioning policy (EN) |
 | `docs/VERSIONING_CN.md` | 版本号规范（中文） |
 | `docs/UPSTREAM.md` | Upstream sync and baseline bootstrap (EN) |
@@ -117,6 +119,8 @@ The patcher strips `META-INF/*.SF|RSA|DSA|EC` files when it modifies a jar so
 the patched classes load without the now-invalid Mojang signature. It fails
 closed on missing targets and conflicts, and writes output atomically. Full
 syntax, escapes, and conflict rules are in [docs/PATCH_SPEC.md](docs/PATCH_SPEC.md).
+The planned v3 spec (class injection, bytecode hooks, JSON patch) is in
+[docs/PATCH_SPEC_V3.md](docs/PATCH_SPEC_V3.md) and is not implemented yet.
 
 ## Build the patcher
 

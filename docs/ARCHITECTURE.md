@@ -98,3 +98,8 @@ Add real Sails Edition gameplay/experience changes on top of the synced
 baseline. The current declarative patcher edits constant-pool strings, text
 resources and jar entries; method-level bytecode transformations will be added
 in Patch Spec v3 when the first gameplay patch needs them.
+
+The v3 draft (class injection, bytecode hooks, JSON patch, and the mapping
+layer backed by `--mappings`) lives in [PATCH_SPEC_V3.md](PATCH_SPEC_V3.md) /
+[PATCH_SPEC_V3_CN.md](PATCH_SPEC_V3_CN.md); it is a specification only and is
+not implemented by `SailsPatcher` yet.

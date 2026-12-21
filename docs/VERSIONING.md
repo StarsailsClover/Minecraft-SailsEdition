@@ -73,3 +73,25 @@ the same identifier with a leading `v`: `v26.4.1-sails.1`.
 When Mojang publishes a new version, Sails Edition targets that new
 `mc_version` with `<new_mc_version>-sails.1`; updates to older baselines remain
 addressed by their own `<old_mc_version>-sails.<N>` history.
+
+## 4. Branch policy
+
+Every Sails version gets its own branch, named after the release version:
+`<mc_version>-sails.<N>` (for example `26.4.1-sails.4`).
+
+- `main` is the stable release line and only carries released state; version
+  branches are merged into it at release time.
+- A version branch is cut from `main`. All patches, patcher changes, content
+  modules, design and docs for that version are committed on the branch; do not
+  push that version's content changes directly to `main` before the merge.
+- Release: once `upstream check` and CI pass on the version branch, merge it into
+  `main` with `--no-ff` and tag the merge commit `v<version>`. The branch is
+  then frozen read-only; follow-up fixes go to the next revision (`N+1`, a new
+  branch).
+- Version identity: work on the branch may iterate, but before merging,
+  `patchset.json`, patch headers, `CHANGELOG.md` and `README*` must all match
+  the branch's `<version>`.
+- Upstream sync: `baseline/<mc_version>` produced by `upstream-sync.yml` is the
+  baseline PR branch for a new Mojang version; once merged into `main`, cut the
+  new baseline's `<mc_version>-sails.1` version branch from `main`.
+- Released version branches are never deleted; keep them as history.
