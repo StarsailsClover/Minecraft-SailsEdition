@@ -1,4 +1,5 @@
-# Sails Edition server patch operations.
-# No dedicated-server changes yet in v26.4.1-sails.1; the patcher copies the
-# official server jar unchanged so `mdl server create --patchset` stays usable.
+# Sails Edition dedicated-server patch spec (Sails Patch Spec v2).
+# No server-side changes yet: an empty operation list copies the official server jar unchanged.
+spec-version	2
 mc-version	26.4.1
+patchset-version	26.4.1-sails.2

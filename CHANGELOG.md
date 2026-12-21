@@ -2,6 +2,37 @@
 
 All notable changes to Minecraft Sails Edition are documented in this file.
 
+<!-- GitHub@ Starsai lsClover -->
+
+## [26.4.1-sails.2] - 2026-12-21
+
+### Added
+
+- **Sails Patch Spec v2** (`spec-version 2`), with required `spec-version`,
+  `mc-version`, and `patchset-version` headers validated against the patcher
+  arguments and `<mc-version>-sails.<N>` format.
+- New declarative operations:
+  - `class-string-replace-regex` for regex edits of constant-pool UTF-8 strings,
+  - `resource-prepend-line`, `resource-insert-line-after`,
+    `resource-delete-line`, `resource-replace`, and `resource-ensure-line`,
+  - `resource-copy` for overlaying files from the patchset directory,
+  - `entry-delete` and `entry-delete-prefix`.
+- Escape support (`\\`, `\t`, `\n`, `\r`, `\uXXXX`), strict path validation,
+  conflict detection, deterministic new-entry timestamps, and atomic output
+  writes so failed patches never leave a partial jar.
+- Versioning policy: Mojang's manifest version is kept verbatim as
+  `mc_version`, while Sails releases use `<mc_version>-sails.<N>` with
+  immutable Git tags (`docs/VERSIONING.md`, `docs/VERSIONING_CN.md`).
+- Documentation: `docs/PATCH_SPEC.md`, `docs/PATCH_SPEC_CN.md`.
+- Patcher self-test suite (`patcher/test.ps1`, `patcher/test.sh`,
+  `patcher/test/dev/sails/patcher/SailsPatcherSelfTest.java`).
+
+### Changed
+
+- Bumped patchset version from `26.4.1-sails.1` to `26.4.1-sails.2`; window
+  title and splash behavior remain unchanged (splash now uses idempotent
+  `resource-ensure-line`).
+
 ## [26.4.1-sails.1] - 2026-12-21
 
 ### Added
