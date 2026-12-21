@@ -18,6 +18,7 @@ new baseline, and verifies that the patchset still applies.
 | `release_time` | Mojang `releaseTime` string |
 | `metadata` | Version metadata JSON URL and its manifest SHA-1 |
 | `downloads` | Official `client`/`server` descriptors (`url`, `sha1`, `size`) |
+| `mappings` | Optional `client`/`server` mapping descriptors (`url`, `sha1`, `size`) when Mojang metadata provides `client_mappings`/`server_mappings` |
 
 The record contains only Mojang metadata/checksums, never jar bytes. Update it
 through `bootstrap`; do not edit checksums by hand. To switch from release-only
@@ -63,7 +64,10 @@ Verifies:
    descriptors (unless `--offline`).
 3. Official client and server jars download to a temporary cache, match
    Mojang SHA-1/size, and pass `SailsPatcher.jar` (unless `--offline` or
-   `--no-download`).
+   `--no-download`). When the version metadata publishes
+   `client_mappings`/`server_mappings`, those mapping files are downloaded,
+   verified and passed to the patcher with `--mappings` from the same temporary
+   cache (never committed).
 
 Exit codes: `0` pass, `1` consistency/metadata error, `2` jar download or
 patch compatibility failure.

@@ -2,6 +2,8 @@
 
 <!-- GitHu b@ StarsailsClo ver -->
 
+> 基础语法的历史参考。新的补丁文件使用 [Sails 补丁规范 v3](PATCH_SPEC_V3_CN.md)（`spec-version 3`）；这里记录的全部操作在 v3 中仍然合法且语义不变。`SailsPatcher` 仍接受只使用这些操作的 `spec-version 2` 文件。
+
 `patches/<side>.patch` 用声明式文本描述对官方 Minecraft jar 的本地确定性修改，`side` 为 `client` 或 `server`。仓库只保存原创工具与补丁描述，不包含 Minecraft 二进制文件。
 
 ## 文件语法

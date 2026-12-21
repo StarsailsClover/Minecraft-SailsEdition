@@ -34,7 +34,7 @@ PATCHSET_SCHEMA = "mdl.patchset/v1"
 STATUS_SCHEMA = "sails.upstream.status/v1"
 USER_AGENT = "Minecraft-SailsEdition-Upstream/1.0"
 REQUIRED_HEADERS = ("spec-version", "mc-version", "patchset-version")
-SUPPORTED_SPEC = "2"
+SUPPORTED_SPEC = "3"
 VERSION_ID_RE = re.compile(r"^[0-9A-Za-z._+-]+$")
 
 
@@ -175,25 +175,42 @@ def fetch_version_metadata(
     return meta, raw
 
 
+def describe_download(raw_downloads: dict[str, Any], field: str) -> dict[str, Any]:
+    item = raw_downloads.get(field)
+    if not isinstance(item, dict):
+        raise UpstreamError(f"downloads.{field} is missing")
+    url = item.get("url")
+    sha1 = item.get("sha1")
+    size = item.get("size")
+    if not isinstance(url, str) or not url:
+        raise UpstreamError(f"downloads.{field}.url is missing")
+    if not isinstance(sha1, str) or not re.fullmatch(r"[0-9a-f]{40}", sha1):
+        raise UpstreamError(f"downloads.{field}.sha1 is invalid")
+    if not isinstance(size, int) or size <= 0:
+        raise UpstreamError(f"downloads.{field}.size is invalid")
+    return {"url": url, "sha1": sha1, "size": size}
+
+
 def downloads_from_meta(meta: dict[str, Any]) -> dict[str, dict[str, Any]]:
     raw_downloads = meta.get("downloads")
     if not isinstance(raw_downloads, dict):
         return {}
     result: dict[str, dict[str, Any]] = {}
     for side in ("client", "server"):
-        item = raw_downloads.get(side)
-        if not isinstance(item, dict):
-            continue
-        url = item.get("url")
-        sha1 = item.get("sha1")
-        size = item.get("size")
-        if not isinstance(url, str) or not url:
-            raise UpstreamError(f"downloads.{side}.url is missing")
-        if not isinstance(sha1, str) or not re.fullmatch(r"[0-9a-f]{40}", sha1):
-            raise UpstreamError(f"downloads.{side}.sha1 is invalid")
-        if not isinstance(size, int) or size <= 0:
-            raise UpstreamError(f"downloads.{side}.size is invalid")
-        result[side] = {"url": url, "sha1": sha1, "size": size}
+        if isinstance(raw_downloads.get(side), dict):
+            result[side] = describe_download(raw_downloads, side)
+    return result
+
+
+def mappings_from_meta(meta: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    raw_downloads = meta.get("downloads")
+    if not isinstance(raw_downloads, dict):
+        return {}
+    result: dict[str, dict[str, Any]] = {}
+    for side in ("client", "server"):
+        field = f"{side}_mappings"
+        if isinstance(raw_downloads.get(field), dict):
+            result[side] = describe_download(raw_downloads, field)
     return result
 
 
@@ -201,7 +218,7 @@ def build_upstream_record(
     entry: dict[str, Any], meta: dict[str, Any], channel: str
 ) -> dict[str, Any]:
     version_id = validate_version_id(str(entry["id"]), "mc_version")
-    return {
+    record: dict[str, Any] = {
         "schema": UPSTREAM_SCHEMA,
         "channel": channel,
         "mc_version": version_id,
@@ -213,6 +230,10 @@ def build_upstream_record(
         },
         "downloads": downloads_from_meta(meta),
     }
+    mappings = mappings_from_meta(meta)
+    if mappings:
+        record["mappings"] = mappings
+    return record
 # G itHub@ Starsai ls Clover
 
 
@@ -299,6 +320,9 @@ def check_consistency(root: Path) -> list[str]:
             downloads = upstream.get("downloads")
             if not isinstance(downloads, dict) or "client" not in downloads:
                 errors.append("upstream.json is missing downloads.client")
+            mappings = upstream.get("mappings")
+            if mappings is not None and not isinstance(mappings, dict):
+                errors.append("upstream.json mappings must be an object")
     args = patchset.get("apply", {}).get("args", [])
     if isinstance(args, list) and "--patchset-version" in args:
         idx = args.index("--patchset-version")
@@ -353,6 +377,8 @@ def compare_upstream_descriptor(
         errors.append("upstream.json metadata differs from manifest entry")
     if upstream.get("downloads") != expected["downloads"]:
         errors.append("upstream.json downloads differ from Mojang metadata")
+    if upstream.get("mappings") != expected.get("mappings"):
+        errors.append("upstream.json mappings differ from Mojang metadata")
     return errors
 
 
@@ -402,7 +428,7 @@ def download_file(
 
 def run_patcher(
     root: Path, side: str, input_jar: Path, output_jar: Path,
-    mc_version: str, version: str
+    mc_version: str, version: str, mappings: Path | None = None
 ) -> tuple[int, str]:
     patcher_jar = root / "patcher" / "SailsPatcher.jar"
     java = shutil.which("java")
@@ -416,6 +442,8 @@ def run_patcher(
         "--side", side, "--mc-version", mc_version,
         "--patchset-version", version, "--patchset-dir", str(root),
     ]
+    if mappings is not None:
+        cmd += ["--mappings", str(mappings)]
     try:
         proc = subprocess.run(
             cmd, capture_output=True, text=True, encoding="utf-8",
@@ -436,6 +464,7 @@ def verify_jars_and_patches(
     patchset = load_json(root / "patchset.json")
     patchset_version = str(patchset["version"])
     downloads = downloads_from_meta(meta)
+    mappings = mappings_from_meta(meta)
     if "client" not in downloads:
         raise UpstreamError("Mojang metadata has no client download")
     results: list[dict[str, Any]] = []
@@ -455,10 +484,27 @@ def verify_jars_and_patches(
                 "side": side, "status": "DOWNLOAD_FAILED", "detail": str(exc),
             })
             continue
+        mapping_path: Path | None = None
+        mapping_desc = mappings.get(side)
+        if mapping_desc:
+            mapping_path = download_dir / f"{version}-{side}-mappings.txt"
+            try:
+                download_file(
+                    mapping_desc["url"], mapping_path,
+                    mapping_desc["sha1"], mapping_desc["size"],
+                )
+            except Exception as exc:
+                results.append({
+                    "side": side, "status": "DOWNLOAD_FAILED",
+                    "detail": f"mappings: {exc}",
+                    "input_sha1": desc["sha1"],
+                })
+                continue
         output_jar = download_dir / f"{version}-{side}-patched.jar"
         output_jar.unlink(missing_ok=True)
         code, output = run_patcher(
-            root, side, input_jar, output_jar, version, patchset_version
+            root, side, input_jar, output_jar, version, patchset_version,
+            mappings=mapping_path,
         )
         if code == 0:
             results.append({

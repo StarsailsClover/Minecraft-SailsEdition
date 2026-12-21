@@ -56,7 +56,7 @@ def make_fixture(root: Path, version_id: str = OLD_MC) -> dict[str, object]:
     write_json(root / "patchset.json", patchset)
     patch_body = (
         "# test fixture\n"
-        "spec-version\t2\n"
+        "spec-version\t3\n"
         f"mc-version\t{OLD_MC}\n"
         f"patchset-version\t{OLD_VERSION}\n"
         "resource-ensure-line\tassets/minecraft/texts/splashes.txt\tSails!\n"
@@ -308,7 +308,7 @@ class UpstreamToolTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             patch = Path(tmp) / "bad.patch"
             patch.write_text(
-                "spec-version\t2\n"
+                "spec-version\t3\n"
                 "resource-ensure-line\ta\tb\n"
                 "mc-version\t26.4.1\n"
                 "patchset-version\t26.4.1-sails.2\n",
@@ -316,6 +316,69 @@ class UpstreamToolTests(unittest.TestCase):
             )
             with self.assertRaises(su.UpstreamError):
                 su.parse_patch_headers(patch)
+
+    def test_mapping_descriptors_are_recorded_and_passed_to_patcher(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            fx = make_fixture(root)
+            meta = json.loads(json.dumps(fx["meta"]))
+            mapping_files = {}
+            for side in ("client", "server"):
+                mapping_bytes = f"{side} mapping fixture\n".encode("utf-8")
+                mapping_path = root / f"{side}-mappings.txt"
+                mapping_path.write_bytes(mapping_bytes)
+                mapping_files[side] = mapping_bytes
+                meta["downloads"][f"{side}_mappings"] = {
+                    "url": mapping_path.as_uri(),
+                    "sha1": sha1_bytes(mapping_bytes),
+                    "size": len(mapping_bytes),
+                }
+            meta_path = Path(fx["meta_path"])
+            write_json(meta_path, meta)
+            entry = dict(fx["entry"])
+            entry["sha1"] = sha1_bytes(meta_path.read_bytes())
+            manifest = json.loads(Path(fx["manifest_path"]).read_text())
+            manifest["versions"] = [entry]
+            write_json(Path(fx["manifest_path"]), manifest)
+            upstream = su.build_upstream_record(entry, meta, "release")
+            write_json(root / "upstream.json", upstream)
+            self.assertIn("mappings", upstream)
+            self.assertEqual(upstream["mappings"]["client"]["size"],
+                             len(mapping_files["client"]))
+            code, out, _ = run_cli(
+                "--repo-root", str(root), "check", "--offline"
+            )
+            self.assertEqual(code, 0, out)
+
+            seen: dict[str, str] = {}
+            original = su.run_patcher
+
+            def fake_run_patcher(root_arg, side, input_jar, output_jar,
+                                 mc_version, version, mappings=None):
+                self.assertIsNotNone(mappings)
+                seen[side] = Path(mappings).read_text(encoding="utf-8")
+                self.assertEqual(Path(mappings).name,
+                                 f"{OLD_MC}-{side}-mappings.txt")
+                output_jar.write_bytes(b"patched-" + side.encode())
+                return 0, "ok"
+
+            su.run_patcher = fake_run_patcher
+            try:
+                results = su.verify_jars_and_patches(
+                    root, upstream, meta, Path(tmp) / "downloads"
+                )
+            finally:
+                su.run_patcher = original
+            self.assertEqual([item["status"] for item in results],
+                             ["PASS", "PASS"])
+            for side in ("client", "server"):
+                self.assertEqual(seen[side],
+                                 mapping_files[side].decode("utf-8"))
+
+            bad_meta = json.loads(json.dumps(meta))
+            bad_meta["downloads"]["client_mappings"]["sha1"] = "not-a-sha1"
+            with self.assertRaises(su.UpstreamError):
+                su.build_upstream_record(entry, bad_meta, "release")
 
 
 if __name__ == "__main__":

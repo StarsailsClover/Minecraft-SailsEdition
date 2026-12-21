@@ -1,8 +1,8 @@
-# Sails Edition client patch spec (Sails Patch Spec v2).
+# Sails Edition client patch spec (Sails Patch Spec v3).
 # Format: <operation><TAB><argument>...  (paths are jar-internal entry names)
-spec-version	2
+spec-version	3
 mc-version	26.4.1
-patchset-version	26.4.1-sails.3
+patchset-version	26.4.1-sails.4
 # Show "Minecraft Sails Edition <version>" in the game window title.
 # Patches the title literal in Minecraft.createTitle(); the rest of the title
 # (version name and current server/singleplayer suffix) is still built by the game.

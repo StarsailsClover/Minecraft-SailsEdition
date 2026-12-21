@@ -44,7 +44,7 @@ Sails Edition 使用**两层独立版本号**：Mojang 的版本号只作为上�
 5. **MDL 状态可识别**：MDL 在 `patchset/state.json` 记录 `name`、`version`、`mc_version`；`version` 改变会使包身份失配，从而重新应用补丁。
 6. **窗口标题与发行版本**：游戏窗口标题只显示上游基线 `Minecraft Sails Edition 26.4.1`；Sails 修订号体现在 `patchset.json`、MDL 状态、CHANGELOG 和 Git tag。
 7. **不是 SemVer**：`-sails.<N>` 是分叉修订标识，不按 SemVer 预发布规则比较优先级。
-8. **规范版本独立**：补丁文件里的 `spec-version`（当前为 `spec-version 2`）标识补丁语法版本，与 patchset 发行版本无关。
+8. **规范版本独立**：补丁文件里的 `spec-version`（当前为 `spec-version 3`）标识补丁语法版本，与 patchset 发行版本无关。
 
 ## 3. 是否沿用 Mojang 版本号体系？
 
@@ -52,3 +52,14 @@ Sails Edition 使用**两层独立版本号**：Mojang 的版本号只作为上�
 - **分叉发行版本：否。** 直接使用裸 Mojang 版本号会与多个 Sails 修订冲突，也会被误认为官方 Mojang 发布；统一追加 `-sails.<N>` 以明确来源与修订顺序。
 
 Mojang 发布新版本时，Sails Edition 以 `<new_mc_version>-sails.1` 开新基线；旧基线的历史仍由其自身的 `<old_mc_version>-sails.<N>` 标识。
+
+## 4. 分支策略
+
+每个 Sails 版本使用一个独立分支，分支名与发行版本一致：`<mc_version>-sails.<N>`（例如 `26.4.1-sails.4`）。
+
+- `main`：稳定发布线，只保留已发布版本的状态；发布时由版本分支合并进来。
+- 版本分支：从 `main` 切出，该版本的全部补丁、patcher、内容模块、设计与文档改动都提交在这条分支上；在它合并进 `main` 之前，不向 `main` 直接提交该版本的内容改动。
+- 发版：在版本分支上通过 `upstream check` 与 CI 后合并回 `main`（`--no-ff`，保留版本脉络），在合并提交上打 `v<version>` tag。发布后该分支冻结为只读，不再接收修改；需要修问题就开下一个修订（新分支 `N+1`）。
+- 版本号统一：分支内开发期间可以按步骤迭代，但合并前 `patchset.json`、补丁头、`CHANGELOG.md`、`README*` 必须全部对齐为该分支对应的 `<version>`。
+- 上游同步：`upstream-sync.yml` 产出的 `baseline/<mc_version>` 是 Mojang 新版本的基线 PR 分支；它合并进 `main` 后，再从 `main` 切出新基线的 `<mc_version>-sails.1` 版本分支。
+- 已发布的版本分支不删除，留作历史记录。

@@ -128,6 +128,8 @@ public final class SailsPatcherSelfTest {
         expectFailure(() -> runPatcher(inputJar, sentinel, "client", MC, PATCHSET, conflictPatchset),
                 "conflict");
         checkEquals("SENTINEL", Files.readString(sentinel, StandardCharsets.UTF_8));
+
+        SailsPatcherV3SelfTest.runAll(tmp);
     }
 
     private static String clientSpec() {

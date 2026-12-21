@@ -2,6 +2,11 @@
 
 <!-- G i tH ub@ Starsa ilsClover -->
 
+> Historical base grammar reference. New patch files use
+> [Sails Patch Spec v3](PATCH_SPEC_V3.md) (`spec-version 3`); every operation
+> documented here remains valid there with unchanged semantics. `SailsPatcher`
+> still accepts `spec-version 2` files that use only these operations.
+
 `patches/<side>.patch` files describe local, deterministic modifications to an
 official Minecraft jar. `side` is `client` or `server`. The patcher only stores
 original tooling and patch descriptions; it never ships Minecraft binaries.

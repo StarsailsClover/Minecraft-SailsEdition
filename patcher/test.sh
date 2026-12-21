@@ -3,6 +3,7 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+libs="$root/libs"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 classes="$work/classes"
@@ -14,5 +15,5 @@ if [ "${#files[@]}" -eq 0 ]; then
   exit 1
 fi
 
-javac --release 17 -encoding UTF-8 -d "$classes" "${files[@]}"
-java -cp "$classes" dev.sails.patcher.SailsPatcherSelfTest
+javac --release 17 -encoding UTF-8 -cp "$libs/*" -d "$classes" "${files[@]}"
+java -cp "$classes:$libs/*" dev.sails.patcher.SailsPatcherSelfTest
