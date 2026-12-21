@@ -6,15 +6,16 @@ Sails Edition 是一个**补丁式分叉**的非官方 Minecraft: Java Edition �
 
 > 非官方项目，与 Mojang Studios 或 Microsoft 无关联、未获其背书。仅限非商业用途，使用需遵守 Minecraft EULA 并拥有正版游戏。
 
-## 当前状态：`26.4.1-sails.2`
+## 当前状态：`26.4.1-sails.3`
 
-补丁规范 v2 与版本号规范发布，通过 MDL 原生 patchset 支持（`mdl.patchset/v1`，需 MDL v26.6.0-alpha.4+）落地：
+上游同步流水线版本，通过 MDL 原生 patchset 支持（`mdl.patchset/v1`，需 MDL v26.6.0-alpha.4+）落地：
 
+- Mojang manifest 定时轮询、基线引导工具、兼容性报告与 CI 校验（`tools/sails_upstream.py`、`.github/workflows/upstream-sync.yml`、`.github/workflows/ci.yml`）；
 - 窗口标题显示为 `Minecraft Sails Edition 26.4.1`（替换 `net.minecraft.client.Minecraft.createTitle()` 中的标题字面量）；
 - 主菜单随机标语新增原创一条 `Sails Edition!`；
 - 服务端侧暂无改动，原样复制官方 server jar。
 
-版本号策略：Mojang 的 manifest 版本号逐字保留为 `mc_version`，Sails 自身发行版本使用 `<mc_version>-sails.<N>`；详见 [docs/VERSIONING_CN.md](docs/VERSIONING_CN.md)。
+版本号策略：Mojang 的 manifest 版本号逐字保留为 `mc_version`，Sails 自身发行版本使用 `<mc_version>-sails.<N>`；详见 [docs/VERSIONING_CN.md](docs/VERSIONING_CN.md)。上游轮询与基线引导说明见 [docs/UPSTREAM_CN.md](docs/UPSTREAM_CN.md)。
 
 ## 环境要求
 
@@ -40,18 +41,36 @@ mdl launch sails-26.4
 
 `mdl launch` 每次启动前都会校验 `patchset/state.json` 中记录的 patched SHA-1，jar 缺失或损坏时自动重新打补丁。
 
+## 上游同步
+
+`upstream.json` 固定当前 Mojang 基线和官方 jar 描述；仅依赖标准库的脚本负责检查 manifest、校验版本一致性并引导新基线（下载文件只放临时目录，绝不提交）：
+
+```bash
+python3 tools/sails_upstream.py status
+python3 tools/sails_upstream.py check
+python3 tools/sails_upstream.py bootstrap 26.4.2 --report .devlogs/upstream/26.4.2.md
+```
+
+`Upstream sync` GitHub Actions 工作流每小时轮询一次，也支持手动触发。Mojang 发布新版本后，它会创建 `baseline/<version>` 分支，更新 patchset 元数据/补丁头部/当前基线文档，用官方 jar 实际应用补丁生成兼容性报告并开 PR；若补丁失效，PR 保持 draft 等待修复。仓库和 Actions 产物中绝不上传官方 jar。详见 [docs/UPSTREAM_CN.md](docs/UPSTREAM_CN.md)。
+
 ## 目录结构
 
 | 路径 | 说明 |
 | --- | --- |
 | `patchset.json` | MDL patchset 清单（`mdl.patchset/v1`） |
+| `upstream.json` | 固定的 Mojang 基线清单与官方 jar 描述 |
 | `patches/client.patch` | 客户端声明式补丁操作（v2 规范） |
 | `patches/server.patch` | 服务端声明式补丁操作（v2 规范） |
 | `patcher/` | 离线 patcher 源码、自测、构建脚本与已构建的 `SailsPatcher.jar` |
+| `tools/sails_upstream.py` | Mojang 状态检查 / 校验 / 基线引导工具 |
+| `tools/tests/` | 上游工具夹具单元测试 |
+| `.github/workflows/` | CI 校验与定时上游同步 |
 | `docs/PATCH_SPEC.md` / `docs/PATCH_SPEC_CN.md` | Sails 补丁规范 v2（英 / 中） |
 | `docs/VERSIONING.md` / `docs/VERSIONING_CN.md` | 版本号规范（英 / 中） |
+| `docs/UPSTREAM.md` / `docs/UPSTREAM_CN.md` | 上游同步与基线引导（英 / 中） |
 | `docs/ARCHITECTURE.md` | 补丁流程、patcher 设计与法律边界 |
 | `CHANGELOG.md` | 版本记录 |
+<!-- Git hub@ Starsails Clover -->
 
 ## 补丁操作格式
 
@@ -81,8 +100,8 @@ bash patcher/test.sh
 ## 路线图
 
 1. **第 1 步** — 仓库骨架、离线 patcher、第一条可见补丁，并通过 MDL 完整验证；
-2. **第 2 步（本次）** — 补丁规范 v2、版本号规范、patcher 自测；
-3. **第 3 步** — Mojang 自动同步：轮询 `version_manifest_v2.json`、反编译新基线、rebase 补丁、CI 构建并在冲突时报错；
+2. **第 2 步** — 补丁规范 v2、版本号规范、patcher 自测；
+3. **第 3 步（本次）** — Mojang 自动同步：轮询 `version_manifest_v2.json`、引导新基线、用官方 jar 校验补丁并在 CI 中报告冲突；
 4. **第 4 步** — 在同步后的基线上开发真正的 Sails Edition 玩法/体验改动。
 
 English version: [README.md](README.md)

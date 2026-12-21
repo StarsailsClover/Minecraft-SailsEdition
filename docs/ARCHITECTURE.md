@@ -9,7 +9,7 @@ official 26.4.1 client.jar (downloaded by MDL from Mojang's manifest)
         │
         ▼
 SailsPatcher  --input {input} --output {output} --side client
-              --mc-version 26.4.1 --patchset-version 26.4.1-sails.2
+              --mc-version 26.4.1 --patchset-version 26.4.1-sails.3
               --patchset-dir {patchset_dir}
         │  reads patches/client.patch (Sails Patch Spec v2)
         │  - validates spec-version/mc-version/patchset-version headers
@@ -51,9 +51,14 @@ See [PATCH_SPEC.md](PATCH_SPEC.md) for the full syntax and
   `META-INF/*.SF`, `*.RSA`, `*.DSA`, `*.EC` files when it modifies a jar. An
   empty operation list copies the vanilla jar byte-for-byte with signatures
   intact.
-- **Server parity**: `patches/server.patch` has no operations in `sails.2`; the
+- **Server parity**: `patches/server.patch` has no operations in `sails.3`; the
   patcher copies the official server jar byte-for-byte, so `mdl patchset apply
   --server` and `mdl server launch` work without special cases.
+- **Upstream tracking**: `upstream.json` pins Mojang's manifest metadata and
+  official jar descriptors. `tools/sails_upstream.py` checks the manifest,
+  validates all version surfaces, bootstraps new baselines, and verifies official
+  jars in temporary storage. GitHub Actions runs the same verification and opens
+  a baseline PR when a new Mojang version appears (see `docs/UPSTREAM.md`).
 
 ## Legal boundary
 
@@ -65,9 +70,31 @@ See [PATCH_SPEC.md](PATCH_SPEC.md) for the full syntax and
 - The project is unofficial and non-commercial; do not use Mojang/Microsoft
   names or logos as branding.
 
-## Next step (Step 3)
+## Upstream sync pipeline (Step 3)
 
-Add a `tools/sync-mojang` pipeline that polls
-`https://piston-meta.mojang.com/mc/game/version_manifest_v2.json`, downloads each
-new snapshot/release, decompiles it with Vineflower, rebases the patch specs and
-reports conflicts in CI before a Sails Edition release.
+```text
+Mojang version_manifest_v2.json
+        │  scheduled hourly / workflow_dispatch (upstream-sync.yml)
+        ▼
+tools/sails_upstream.py status
+        │  current baseline == latest? ──yes──► done
+        ▼ no
+baseline/<version> branch
+        │  tools/sails_upstream.py bootstrap <version>
+        │  - pin upstream.json (metadata + jar sha1/size)
+        │  - bump patchset.json, patch headers, README/CHANGELOG
+        │  - download official jars to temp dir, SHA-1/size verify
+        │  - apply SailsPatcher.jar for client and server
+        ▼
+compatibility report + PR (draft if any patch side fails)
+        │  ci.yml re-runs self-tests + unit tests + official-jar check
+        ▼
+review, merge, manual SSH-signed tag v<version>
+```
+
+## Next step (Step 4)
+
+Add real Sails Edition gameplay/experience changes on top of the synced
+baseline. The current declarative patcher edits constant-pool strings, text
+resources and jar entries; method-level bytecode transformations will be added
+in Patch Spec v3 when the first gameplay patch needs them.

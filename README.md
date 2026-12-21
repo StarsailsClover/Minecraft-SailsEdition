@@ -12,11 +12,14 @@ applied locally to an official jar that you already own.
 > Mojang Studios or Microsoft. Non-commercial use only; you must comply with the
 > Minecraft EULA and own a legitimate copy of the game.
 
-## Status: `26.4.1-sails.2`
+## Status: `26.4.1-sails.3`
 
-Patch Spec v2 and the versioning policy release, applied through MDL's native
-patchset support (`mdl.patchset/v1`, MDL v26.6.0-alpha.4+):
+Upstream sync pipeline release, applied through MDL's native patchset support
+(`mdl.patchset/v1`, MDL v26.6.0-alpha.4+):
 
+- automated Mojang manifest polling, baseline bootstrap tooling, compatibility
+  reports and CI verification (`tools/sails_upstream.py`,
+  `.github/workflows/upstream-sync.yml`, `.github/workflows/ci.yml`),
 - window title becomes `Minecraft Sails Edition 26.4.1` (patches the title
   literal in `net.minecraft.client.Minecraft.createTitle()`),
 - adds the original splash line `Sails Edition!` to the main menu rotation,
@@ -25,7 +28,8 @@ patchset support (`mdl.patchset/v1`, MDL v26.6.0-alpha.4+):
 
 Versioning keeps Mojang's manifest version verbatim as `mc_version` and uses
 `<mc_version>-sails.<N>` for Sails releases; see
-[docs/VERSIONING.md](docs/VERSIONING.md).
+[docs/VERSIONING.md](docs/VERSIONING.md). Upstream polling and bootstrap
+details are in [docs/UPSTREAM.md](docs/UPSTREAM.md).
 
 ## Requirements
 
@@ -52,20 +56,47 @@ mdl launch sails-26.4
 `mdl launch` verifies the patched SHA-1 recorded in `patchset/state.json` and
 re-applies the patchset automatically if the jar is missing or damaged.
 
+## Upstream sync
+
+`upstream.json` pins the current Mojang baseline and official jar descriptors.
+The stdlib-only helper checks Mojang's manifest, validates version consistency
+and bootstraps a new baseline (downloads are temporary and never committed):
+
+```bash
+python3 tools/sails_upstream.py status
+python3 tools/sails_upstream.py check
+python3 tools/sails_upstream.py bootstrap 26.4.2 --report .devlogs/upstream/26.4.2.md
+```
+
+The `Upstream sync` GitHub Actions workflow runs hourly (and on manual
+dispatch). When Mojang publishes a new version it creates a
+`baseline/<version>` branch, updates the patchset metadata/patch headers/docs,
+applies the patchset to the official jars for a compatibility report, and opens
+a pull request. If a patch fails, the PR stays draft until the conflict is
+fixed. Only the patchset and patcher are distributed; official jars are never
+uploaded. See [docs/UPSTREAM.md](docs/UPSTREAM.md) for details.
+
 ## Repository layout
 
 | Path | Purpose |
 | --- | --- |
 | `patchset.json` | MDL patchset manifest (`mdl.patchset/v1`) |
+| `upstream.json` | Pinned Mojang baseline manifest and official jar descriptors |
 | `patches/client.patch` | Declarative client patch operations (spec v2) |
 | `patches/server.patch` | Declarative server patch operations (spec v2) |
 | `patcher/` | Offline patcher source, tests, build scripts and built `SailsPatcher.jar` |
+| `tools/sails_upstream.py` | Mojang status/check/bootstrap helper |
+| `tools/tests/` | Fixture-based unit tests for the upstream helper |
+| `.github/workflows/` | CI verification and scheduled upstream sync |
 | `docs/PATCH_SPEC.md` | Sails Patch Spec v2 reference (EN) |
 | `docs/PATCH_SPEC_CN.md` | Sails 补丁规范 v2 参考（中文） |
 | `docs/VERSIONING.md` | Two-layer versioning policy (EN) |
 | `docs/VERSIONING_CN.md` | 版本号规范（中文） |
+| `docs/UPSTREAM.md` | Upstream sync and baseline bootstrap (EN) |
+| `docs/UPSTREAM_CN.md` | 上游同步与基线引导（中文） |
 | `docs/ARCHITECTURE.md` | Patch flow, patcher design and legal boundary |
 | `CHANGELOG.md` | Version history |
+<!-- G itHub @ StarsailsC lover -->
 
 ## Patch operations
 
@@ -106,10 +137,10 @@ bash patcher/test.sh
 
 1. **Step 1** — repository bootstrap, offline patcher, first visible patch
    verified end-to-end with MDL.
-2. **Step 2 (this release)** — Sails Patch Spec v2, versioning policy, patcher
-   self-tests.
-3. **Step 3** — automated Mojang sync: poll `version_manifest_v2.json`,
-   decompile the new baseline, rebase patches, build and report conflicts in CI.
+2. **Step 2** — Sails Patch Spec v2, versioning policy, patcher self-tests.
+3. **Step 3 (this release)** — automated Mojang sync: poll
+   `version_manifest_v2.json`, bootstrap a new baseline, verify patches against
+   official jars, and report conflicts in CI.
 4. **Step 4** — real Sails Edition gameplay/experience changes on top of the
    synced baseline.
 

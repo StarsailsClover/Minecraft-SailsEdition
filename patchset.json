@@ -1,7 +1,7 @@
 {
   "schema": "mdl.patchset/v1",
   "name": "sails-edition",
-  "version": "26.4.1-sails.2",
+  "version": "26.4.1-sails.3",
   "mc_version": "26.4.1",
   "description": "Sails Edition - an unofficial patch-based fork of Minecraft: Java Edition 26.4.1",
   "files": [],
@@ -17,7 +17,7 @@
       "--mc-version",
       "{mc_version}",
       "--patchset-version",
-      "26.4.1-sails.2",
+      "26.4.1-sails.3",
       "--side",
       "{side}",
       "--patchset-dir",

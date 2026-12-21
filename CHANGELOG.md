@@ -4,6 +4,37 @@ All notable changes to Minecraft Sails Edition are documented in this file.
 
 <!-- GitHub@ Starsai lsClover -->
 
+## [26.4.1-sails.3] - 2026-12-21
+
+### Added
+
+- `upstream.json` (`sails.upstream/v1`) pinning the Mojang baseline metadata
+  and official client/server jar descriptors (`url`, `sha1`, `size`).
+- Stdlib-only upstream tooling `tools/sails_upstream.py` with:
+  - `status` — manifest polling against the configured `release`/`snapshot`
+    channel (exit `0` current, `10` update available);
+  - `check` — version-surface consistency, Mojang metadata drift detection,
+    official jar SHA-1/size verification and patcher compatibility report;
+  - `bootstrap <version>` — deterministic baseline rebase to
+    `<version>-sails.1` (metadata, patch headers, README/CHANGELOG updates)
+    plus compatibility report and fail-closed exit codes.
+- Fixture-based unit tests in `tools/tests/test_upstream.py`.
+- GitHub Actions:
+  - `.github/workflows/ci.yml` — patcher build/self-test, upstream unit tests,
+    and official-jar compatibility check;
+  - `.github/workflows/upstream-sync.yml` — hourly Mojang manifest polling,
+    `baseline/<version>` branch creation, compatibility report and PR (draft
+    when a patch side fails); optional SSH-signed bot commits through
+    `UPSTREAM_SYNC_SSH_KEY`.
+- Documentation: `docs/UPSTREAM.md` and `docs/UPSTREAM_CN.md`.
+
+### Changed
+
+- Bumped patchset version from `26.4.1-sails.2` to `26.4.1-sails.3`; patch
+  operations themselves are unchanged (title and splash behavior stay the same).
+- Updated README, architecture flow and version references for the upstream
+  sync pipeline.
+
 ## [26.4.1-sails.2] - 2026-12-21
 
 ### Added

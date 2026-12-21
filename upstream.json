@@ -1,0 +1,23 @@
+{
+  "schema": "sails.upstream/v1",
+  "channel": "release",
+  "mc_version": "26.4.1",
+  "version_type": "release",
+  "release_time": "2026-12-17T14:36:40+00:00",
+  "metadata": {
+    "url": "https://piston-meta.mojang.com/v1/packages/2e78ccd27d8b41f8450ba452a9d47689ee544578/26.4.1.json",
+    "sha1": "2e78ccd27d8b41f8450ba452a9d47689ee544578"
+  },
+  "downloads": {
+    "client": {
+      "url": "https://piston-data.mojang.com/v1/objects/c51ee711a01fe08367403248f57ab6be85b372ac/client.jar",
+      "sha1": "c51ee711a01fe08367403248f57ab6be85b372ac",
+      "size": 42629497
+    },
+    "server": {
+      "url": "https://piston-data.mojang.com/v1/objects/20079a472e74225dc17f924ae69eb7710b372f58/server.jar",
+      "sha1": "20079a472e74225dc17f924ae69eb7710b372f58",
+      "size": 64187408
+    }
+  }
+}
