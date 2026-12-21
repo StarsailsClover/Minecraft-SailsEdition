@@ -18,11 +18,15 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Enumeration;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
@@ -31,7 +35,7 @@ import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 
 /**
- * Sails Edition offline patcher (Sails Patch Spec v2).
+ * Sails Edition offline patcher (Sails Patch Spec v3, v2 compatible).
  *
  * <p>Applies the declarative patch specification in {@code <patchset>/patches/<side>.patch}
  * to an official Minecraft jar supplied by MDL ({@code {input}}) and writes a patched
@@ -40,11 +44,13 @@ import java.util.zip.ZipOutputStream;
  */
 public final class SailsPatcher {
     // Git Hub@ Sta rsa ilsClover
-    static final String SPEC_VERSION = "2";
+    static final String SPEC_VERSION = "3";
+    private static final Set<String> SUPPORTED_SPEC_VERSIONS = Set.of("2", "3");
     private static final int CLASS_MAGIC = 0xCAFEBABE;
     private static final List<String> SIGNATURE_SUFFIXES = List.of(".SF", ".RSA", ".DSA", ".EC");
     private static final List<String> ALLOWED_OPTIONS = List.of(
-            "--input", "--output", "--side", "--mc-version", "--patchset-version", "--patchset-dir");
+            "--input", "--output", "--side", "--mc-version", "--patchset-version",
+            "--patchset-dir", "--mappings");
     private static final LocalDateTime DETERMINISTIC_TIME = LocalDateTime.of(1980, 1, 1, 0, 0, 0);
 
     private SailsPatcher() {
@@ -72,11 +78,25 @@ public final class SailsPatcher {
         Path patchsetDir = Paths.get(require(options, "--patchset-dir"));
         validatePatchsetVersion(patchsetVersion, mcVersion);
 
+        Mappings mappings = null;
+        String mappingsOption = options.get("--mappings");
+        if (mappingsOption != null) {
+            if (mappingsOption.isBlank()) {
+                throw new IOException("Missing value for --mappings");
+            }
+            Path mappingsPath = Paths.get(mappingsOption);
+            if (!Files.isRegularFile(mappingsPath)) {
+                throw new IOException("Mappings file not found: " + mappingsPath);
+            }
+            mappings = Mappings.parse(Files.readAllBytes(mappingsPath), mappingsPath.toString());
+        }
+
         Path specPath = patchsetDir.resolve("patches").resolve(side + ".patch");
         if (!Files.isRegularFile(specPath)) {
             throw new IOException("No patch spec for side '" + side + "': " + specPath);
         }
-        List<Op> ops = readSpec(specPath, patchsetDir, mcVersion, patchsetVersion);
+        PatchSpec spec = readSpec(specPath, patchsetDir, mcVersion, patchsetVersion);
+        List<Op> ops = spec.ops();
 
         if (!Files.isRegularFile(input)) {
             throw new IOException("Input jar not found: " + input);
@@ -90,15 +110,34 @@ public final class SailsPatcher {
             Files.createDirectories(outputAbs.getParent());
         }
 
+        Summary summary;
+        JarModel model = null;
+        if (ops.isEmpty()) {
+            summary = new Summary(0, 0, 0, 0, 0);
+        } else {
+            model = loadJar(inputAbs, true);
+            boolean[] used = new boolean[ops.size()];
+            validateJarConflicts(model, ops);
+            executeStructure(model, ops, used);
+            executeData(model, ops, used);
+            executeClass(model, spec, ops, used, mappings);
+            for (int i = 0; i < ops.size(); i++) {
+                if (!used[i]) {
+                    throw new IOException("Patch target not found in jar: " + ops.get(i).describe());
+                }
+            }
+            summary = new Summary(ops.size(),
+                    model.modifiedExisting.size() + model.additions.size(),
+                    model.additions.size(), model.deletedCount, model.strippedSignatures);
+        }
+
         Path temp = Files.createTempFile(outputAbs.getParent(), ".sails-patcher-", ".tmp");
         boolean moved = false;
         try {
-            Summary summary;
             if (ops.isEmpty()) {
                 Files.copy(inputAbs, temp, StandardCopyOption.REPLACE_EXISTING);
-                summary = new Summary(0, 0, 0, 0, 0);
             } else {
-                summary = applyOps(inputAbs, temp, ops);
+                writeJar(temp, model);
             }
             moveIntoPlace(temp, outputAbs);
             moved = true;
@@ -122,118 +161,321 @@ public final class SailsPatcher {
         }
     }
 
-    private static Summary applyOps(Path input, Path temp, List<Op> ops) throws IOException {
-        boolean[] used = new boolean[ops.size()];
-        int patchedEntries = 0;
-        int addedEntries = 0;
-        int deletedEntries = 0;
-        int strippedSignatures = 0;
-
-        try (ZipFile zin = new ZipFile(input.toFile());
-             ZipOutputStream zout = new ZipOutputStream(
-                     new BufferedOutputStream(Files.newOutputStream(temp)))) {
+    private static JarModel loadJar(Path input, boolean stripSignatures) throws IOException {
+        JarModel model = new JarModel();
+        try (ZipFile zin = new ZipFile(input.toFile())) {
             Enumeration<? extends ZipEntry> entries = zin.entries();
             while (entries.hasMoreElements()) {
                 ZipEntry entry = entries.nextElement();
                 String name = entry.getName();
-                if (isSignatureFile(name)) {
-                    strippedSignatures++;
+                if (stripSignatures && isSignatureFile(name)) {
+                    model.strippedSignatures++;
                     continue;
                 }
-
-                List<Integer> matching = new ArrayList<>();
-                List<Integer> deleteIndexes = new ArrayList<>();
-                int copyIndex = -1;
-                for (int i = 0; i < ops.size(); i++) {
-                    Op op = ops.get(i);
-                    if (!op.matches(name)) {
-                        continue;
-                    }
-                    matching.add(i);
-                    if (op instanceof EntryDelete || op instanceof EntryDeletePrefix) {
-                        deleteIndexes.add(i);
-                    } else if (op instanceof ResourceCopy) {
-                        copyIndex = i;
-                    }
+                if (model.entries.containsKey(name)) {
+                    throw new IOException("Duplicate jar entry in input: " + name);
                 }
-
-                if (!deleteIndexes.isEmpty()) {
-                    for (int idx : matching) {
-                        Op op = ops.get(idx);
-                        if (!(op instanceof EntryDelete) && !(op instanceof EntryDeletePrefix)) {
-                            throw new IOException("Patch conflict on jar entry '" + name + "': "
-                                    + op.describe() + " cannot target an entry removed by "
-                                    + ops.get(deleteIndexes.get(0)).describe());
-                        }
-                    }
-                    for (int idx : matching) {
-                        used[idx] = true;
-                    }
-                    deletedEntries++;
-                    continue;
-                }
-
-                if (copyIndex >= 0) {
-                    if (matching.size() != 1) {
-                        throw new IOException("Patch conflict on jar entry '" + name + "'");
-                    }
-                    ResourceCopy copy = (ResourceCopy) ops.get(copyIndex);
-                    used[copyIndex] = true;
-                    writeEntry(zout, entry, copy.content());
-                    patchedEntries++;
-                    continue;
-                }
-
-                byte[] data = entry.isDirectory() ? new byte[0] : zin.getInputStream(entry).readAllBytes();
-                boolean changed = false;
-                for (int idx : matching) {
-                    Op op = ops.get(idx);
-                    if (!(op instanceof DataOp dataOp)) {
-                        throw new IOException("Internal error: unexpected operation " + op.describe());
-                    }
-                    data = dataOp.apply(data);
-                    used[idx] = true;
-                    changed = true;
-                }
-                writeEntry(zout, entry, data);
-                if (changed) {
-                    patchedEntries++;
-                }
-            }
-
-            for (int i = 0; i < ops.size(); i++) {
-                if (used[i] || !(ops.get(i) instanceof ResourceCopy copy)) {
-                    continue;
-                }
-                ZipEntry entry = new ZipEntry(copy.jarPath());
-                entry.setTimeLocal(DETERMINISTIC_TIME);
-                zout.putNextEntry(entry);
-                zout.write(copy.content());
-                zout.closeEntry();
-                used[i] = true;
-                addedEntries++;
-                patchedEntries++;
-            }
-
-            for (int i = 0; i < ops.size(); i++) {
-                if (!used[i]) {
-                    throw new IOException("Patch target not found in jar: " + ops.get(i).describe());
-                }
+                byte[] data = entry.isDirectory() ? new byte[0]
+                        : zin.getInputStream(entry).readAllBytes();
+                long time = entry.getTime();
+                model.entries.put(name, new EntryData(name, data, time, time >= 0,
+                        entry.isDirectory()));
             }
         }
-        return new Summary(ops.size(), patchedEntries, addedEntries, deletedEntries, strippedSignatures);
+        return model;
     }
 
-    private static void writeEntry(ZipOutputStream zout, ZipEntry source, byte[] data) throws IOException {
-        ZipEntry outEntry = new ZipEntry(source.getName());
-        if (source.getTime() >= 0) {
-            outEntry.setTime(source.getTime());
+    private static void validateJarConflicts(JarModel model, List<Op> ops) throws IOException {
+        for (String name : model.entries.keySet()) {
+            int deleteIndex = -1;
+            int otherIndex = -1;
+            for (int i = 0; i < ops.size(); i++) {
+                Op op = ops.get(i);
+                if (!op.matches(name)) {
+                    continue;
+                }
+                if (op instanceof EntryDelete || op instanceof EntryDeletePrefix) {
+                    if (deleteIndex < 0) {
+                        deleteIndex = i;
+                    }
+                } else if (otherIndex < 0) {
+                    otherIndex = i;
+                }
+            }
+            if (deleteIndex >= 0 && otherIndex >= 0) {
+                throw new IOException("Patch conflict on jar entry '" + name + "': "
+                        + ops.get(otherIndex).describe() + " cannot target an entry removed by "
+                        + ops.get(deleteIndex).describe());
+            }
         }
-        zout.putNextEntry(outEntry);
-        if (!source.isDirectory()) {
-            zout.write(data);
+        for (Op op : ops) {
+            if (op instanceof ClassAdd add && model.entries.containsKey(add.jarPath())) {
+                throw new IOException("class-add destination already exists in jar: " + add.jarPath());
+            }
         }
-        zout.closeEntry();
+    }
+
+    private static void executeStructure(JarModel model, List<Op> ops, boolean[] used)
+            throws IOException {
+        List<String> originalNames = new ArrayList<>(model.entries.keySet());
+        for (String name : originalNames) {
+            List<Integer> matching = new ArrayList<>();
+            List<Integer> deleteIndexes = new ArrayList<>();
+            int copyIndex = -1;
+            for (int i = 0; i < ops.size(); i++) {
+                Op op = ops.get(i);
+                if (op.layer() != Layer.STRUCTURE || !op.matches(name)) {
+                    continue;
+                }
+                matching.add(i);
+                if (op instanceof EntryDelete || op instanceof EntryDeletePrefix) {
+                    deleteIndexes.add(i);
+                } else if (op instanceof ResourceCopy) {
+                    copyIndex = i;
+                }
+            }
+            if (matching.isEmpty()) {
+                continue;
+            }
+            if (!deleteIndexes.isEmpty()) {
+                for (int idx : matching) {
+                    Op op = ops.get(idx);
+                    if (!(op instanceof EntryDelete) && !(op instanceof EntryDeletePrefix)) {
+                        throw new IOException("Patch conflict on jar entry '" + name + "': "
+                                + op.describe() + " cannot target an entry removed by "
+                                + ops.get(deleteIndexes.get(0)).describe());
+                    }
+                }
+                for (int idx : matching) {
+                    used[idx] = true;
+                }
+                model.entries.remove(name);
+                model.deletedPaths.add(name);
+                model.deletedCount++;
+                continue;
+            }
+            if (copyIndex >= 0) {
+                if (matching.size() != 1) {
+                    throw new IOException("Patch conflict on jar entry '" + name + "'");
+                }
+                ResourceCopy copy = (ResourceCopy) ops.get(copyIndex);
+                EntryData entry = model.entries.get(name);
+                entry.data = copy.content();
+                used[copyIndex] = true;
+                model.modifiedExisting.add(name);
+                model.resourceCopyPaths.add(name);
+            }
+        }
+
+        for (int i = 0; i < ops.size(); i++) {
+            if (used[i] || ops.get(i).layer() != Layer.STRUCTURE) {
+                continue;
+            }
+            Op op = ops.get(i);
+            if (op instanceof ResourceCopy copy) {
+                if (isSignatureFile(copy.jarPath())) {
+                    throw new IOException("resource-copy destination cannot be a signature file: "
+                            + copy.jarPath());
+                }
+                if (model.entries.containsKey(copy.jarPath()) || model.newPaths.contains(copy.jarPath())) {
+                    throw new IOException("Patch conflict on jar entry '" + copy.jarPath() + "'");
+                }
+                NewEntry added = new NewEntry(i, copy.jarPath(), copy.content(), false);
+                model.additions.add(added);
+                model.newPaths.add(copy.jarPath());
+                model.resourceCopyPaths.add(copy.jarPath());
+                used[i] = true;
+            } else {
+                throw new IOException("Patch target not found in jar: " + op.describe());
+            }
+        }
+    }
+
+    private static void executeData(JarModel model, List<Op> ops, boolean[] used) throws IOException {
+        for (EntryData entry : model.entries.values()) {
+            List<Integer> matching = new ArrayList<>();
+            for (int i = 0; i < ops.size(); i++) {
+                Op op = ops.get(i);
+                if (op.layer() == Layer.DATA && op.matches(entry.name)) {
+                    matching.add(i);
+                }
+            }
+            if (matching.isEmpty()) {
+                continue;
+            }
+            byte[] data = entry.data;
+            for (int idx : matching) {
+                Op op = ops.get(idx);
+                if (!(op instanceof DataOp dataOp)) {
+                    throw new IOException("Internal error: unexpected data operation " + op.describe());
+                }
+                data = dataOp.apply(data);
+                used[idx] = true;
+                model.modifiedExisting.add(entry.name);
+                if (op instanceof JsonPatchOp) {
+                    model.jsonPatchPaths.add(entry.name);
+                }
+            }
+            entry.data = data;
+        }
+        for (int i = 0; i < ops.size(); i++) {
+            if (ops.get(i).layer() == Layer.DATA && !used[i]) {
+                throw new IOException("Patch target not found in jar: " + ops.get(i).describe());
+            }
+        }
+    }
+
+    private static void executeClass(JarModel model, PatchSpec spec, List<Op> ops,
+                                     boolean[] used, Mappings mappings) throws IOException {
+        ClassPool pool = new ClassPool(name -> {
+            EntryData entry = model.entries.get(name);
+            return entry == null || entry.directory ? null : entry.data;
+        }, model.addedClasses);
+        ClassSymbols symbols = new ClassSymbols(mappings, pool);
+        Set<String> finalizePaths = new LinkedHashSet<>();
+        Map<String, NewEntry> classAddEntries = new LinkedHashMap<>();
+
+        for (int i = 0; i < ops.size(); i++) {
+            Op op = ops.get(i);
+            if (op.layer() != Layer.CLASS) {
+                continue;
+            }
+            if (op instanceof ClassStringReplace || op instanceof ClassStringReplaceRegex) {
+                String path = ((EntryDataOp) op).classPath();
+                ensureClassTargetAllowed(model, path, op.describe());
+                EntryData entry = model.entries.get(path);
+                entry.data = ((DataOp) op).apply(entry.data);
+                used[i] = true;
+                model.modifiedExisting.add(path);
+                finalizePaths.add(path);
+            } else if (op instanceof ClassAdd add) {
+                String path = add.jarPath();
+                if (model.entries.containsKey(path) || model.newPaths.contains(path)
+                        || model.addedClassPaths.contains(path)) {
+                    throw new IOException("class-add destination already exists in jar: " + path);
+                }
+                if (model.resourceCopyPaths.contains(path) || model.jsonPatchPaths.contains(path)
+                        || model.deletedPaths.contains(path)) {
+                    throw new IOException("Patch conflict: " + add.describe()
+                            + " conflicts on jar entry '" + path + "'");
+                }
+                ClassTransformer.ClassAddResult result = ClassTransformer.remapClassAdd(
+                        add.content(), add.sourcePath(), symbols, mappings);
+                String expectedPath = result.internalName() + ".class";
+                if (!path.equals(expectedPath)) {
+                    throw new IOException("class-add jar path '" + path
+                            + "' must equal the remapped this_class internal name + .class ('"
+                            + expectedPath + "')");
+                }
+                model.addedClasses.put(result.internalName(), result.bytes());
+                model.addedClassPaths.add(path);
+                NewEntry newEntry = new NewEntry(i, path, result.bytes(), true);
+                model.additions.add(newEntry);
+                model.newPaths.add(path);
+                classAddEntries.put(path, newEntry);
+                used[i] = true;
+                finalizePaths.add(path);
+            } else if (op instanceof HookInject hook) {
+                ClassSymbols.MethodSymbol target = symbols.resolveMethod(hook.owner(), hook.name(),
+                        hook.desc(), true, true, "hook-inject target method");
+                String path = target.owner() + ".class";
+                ensureClassTargetAllowed(model, path, hook.describe());
+                EntryData entry = model.entries.get(path);
+                entry.data = ClassTransformer.hookInject(entry.data,
+                        new ClassTransformer.HookRequest(hook.owner(), hook.name(), hook.desc(),
+                                hook.point(), hook.hookOwner(), hook.hookName(), hook.hookDesc()),
+                        target, symbols, pool);
+                used[i] = true;
+                model.modifiedExisting.add(path);
+                finalizePaths.add(path);
+            } else if (op instanceof CallRedirect redirect) {
+                ClassSymbols.MethodSymbol target = symbols.resolveMethod(redirect.owner(),
+                        redirect.name(), redirect.desc(), true, true, "call-redirect target method");
+                ClassSymbols.MethodSymbol oldSymbol = symbols.resolveMethod(redirect.oldOwner(),
+                        redirect.oldName(), redirect.oldDesc(), false, false,
+                        "call-redirect old symbol");
+                ClassSymbols.MethodSymbol newSymbol = symbols.resolveMethod(redirect.newOwner(),
+                        redirect.newName(), redirect.newDesc(), false, true,
+                        "call-redirect new target");
+                String path = target.owner() + ".class";
+                ensureClassTargetAllowed(model, path, redirect.describe());
+                EntryData entry = model.entries.get(path);
+                entry.data = ClassTransformer.callRedirect(entry.data,
+                        new ClassTransformer.RedirectRequest(redirect.owner(), redirect.name(),
+                                redirect.desc(), redirect.oldOwner(), redirect.oldName(),
+                                redirect.oldDesc(), redirect.newOwner(), redirect.newName(),
+                                redirect.newDesc(), redirect.index()),
+                        target, oldSymbol, newSymbol, pool);
+                used[i] = true;
+                model.modifiedExisting.add(path);
+                finalizePaths.add(path);
+            } else {
+                throw new IOException("Internal error: unexpected class operation " + op.describe());
+            }
+        }
+
+        if (spec.specVersion().equals("3")) {
+            for (String path : finalizePaths) {
+                if (model.entries.containsKey(path)) {
+                    EntryData entry = model.entries.get(path);
+                    entry.data = pool.recomputeFramesAndVerify(entry.data, path);
+                    String internalName = path.substring(0, path.length() - ".class".length());
+                    pool.invalidateSummary(internalName);
+                } else if (model.addedClassPaths.contains(path)) {
+                    String internalName = path.substring(0, path.length() - ".class".length());
+                    byte[] recomputed = pool.recomputeFramesAndVerify(
+                            model.addedClasses.get(internalName), path);
+                    model.addedClasses.put(internalName, recomputed);
+                    NewEntry newEntry = classAddEntries.get(path);
+                    if (newEntry != null) {
+                        newEntry.data = recomputed;
+                    }
+                    pool.invalidateSummary(internalName);
+                }
+            }
+        }
+    }
+
+    private static void ensureClassTargetAllowed(JarModel model, String path, String description)
+            throws IOException {
+        if (model.addedClassPaths.contains(path)) {
+            throw new IOException("Class entry added by class-add cannot be targeted by "
+                    + description + ": " + path);
+        }
+        if (model.resourceCopyPaths.contains(path) || model.jsonPatchPaths.contains(path)
+                || model.deletedPaths.contains(path)) {
+            throw new IOException("Patch conflict: " + description + " conflicts on jar entry '"
+                    + path + "'");
+        }
+        if (!model.entries.containsKey(path)) {
+            throw new IOException("Patch target not found in jar: " + description);
+        }
+    }
+
+    private static void writeJar(Path temp, JarModel model) throws IOException {
+        List<NewEntry> additions = new ArrayList<>(model.additions);
+        additions.sort(Comparator.comparingInt(NewEntry::opIndex));
+        try (ZipOutputStream zout = new ZipOutputStream(
+                new BufferedOutputStream(Files.newOutputStream(temp)))) {
+            for (EntryData source : model.entries.values()) {
+                ZipEntry outEntry = new ZipEntry(source.name);
+                if (source.hasTime) {
+                    outEntry.setTime(source.timeMillis);
+                }
+                zout.putNextEntry(outEntry);
+                if (!source.directory) {
+                    zout.write(source.data);
+                }
+                zout.closeEntry();
+            }
+            for (NewEntry added : additions) {
+                ZipEntry outEntry = new ZipEntry(added.path);
+                outEntry.setTimeLocal(DETERMINISTIC_TIME);
+                zout.putNextEntry(outEntry);
+                zout.write(added.data);
+                zout.closeEntry();
+            }
+        }
     }
 
     private static void moveIntoPlace(Path temp, Path output) throws IOException {
@@ -299,8 +541,14 @@ public final class SailsPatcher {
         }
     }
 
-    private static List<Op> readSpec(Path specPath, Path patchsetDir,
-                                     String expectedMcVersion, String expectedPatchsetVersion) throws IOException {
+    private static PatchSpec readSpec(Path specPath, Path patchsetDir,
+                                      String expectedMcVersion,
+                                      String expectedPatchsetVersion) throws IOException {
+        Path root = patchsetDir.toAbsolutePath().normalize();
+        if (!Files.isDirectory(root)) {
+            throw new IOException("Patchset directory not found: " + patchsetDir);
+        }
+        Path realRoot = root.toRealPath();
         List<String> lines = Files.readAllLines(specPath, StandardCharsets.UTF_8);
         List<Op> ops = new ArrayList<>();
         String specVersion = null;
@@ -429,14 +677,9 @@ public final class SailsPatcher {
                     expectArgs(specPath, lineNo, parts, 3, "resource-copy<TAB><source-path><TAB><jar-path>");
                     String sourceRel = requirePatchsetRelPath(specPath, lineNo, parts[1]);
                     String jarPath = requireJarPath(specPath, lineNo, parts[2], "jar path");
-                    Path source = patchsetDir.toAbsolutePath().normalize()
-                            .resolve(sourceRel.replace('/', java.io.File.separatorChar)).normalize();
-                    Path root = patchsetDir.toAbsolutePath().normalize();
-                    if (!source.startsWith(root) || !Files.isRegularFile(source)) {
-                        throw specError(specPath, lineNo,
-                                "resource-copy source not found inside patchset: " + parts[1]);
-                    }
-                    ops.add(new ResourceCopy(parts[1], jarPath, Files.readAllBytes(source)));
+                    byte[] content = readPatchsetFile(specPath, lineNo, sourceRel, root, realRoot,
+                            "resource-copy source");
+                    ops.add(new ResourceCopy(sourceRel, jarPath, content));
                 }
                 case "entry-delete" -> {
                     seenOperation = true;
@@ -448,6 +691,93 @@ public final class SailsPatcher {
                     expectArgs(specPath, lineNo, parts, 2, "entry-delete-prefix<TAB><prefix>");
                     ops.add(new EntryDeletePrefix(requireJarPrefix(specPath, lineNo, parts[1])));
                 }
+                case "class-add" -> {
+                    seenOperation = true;
+                    if ("2".equals(specVersion)) {
+                        throw specError(specPath, lineNo, "class-add requires spec-version 3");
+                    }
+                    expectArgs(specPath, lineNo, parts, 3, "class-add<TAB><source-path><TAB><jar-path>");
+                    String sourceRel = requirePatchsetRelPath(specPath, lineNo, parts[1]);
+                    String jarPath = requireJarPath(specPath, lineNo, parts[2], "jar path");
+                    if (!jarPath.endsWith(".class")) {
+                        throw specError(specPath, lineNo, "class-add jar path must end with .class");
+                    }
+                    byte[] content = readPatchsetFile(specPath, lineNo, sourceRel, root, realRoot,
+                            "class-add source");
+                    ops.add(new ClassAdd(sourceRel, jarPath, content));
+                }
+                case "hook-inject" -> {
+                    seenOperation = true;
+                    if ("2".equals(specVersion)) {
+                        throw specError(specPath, lineNo, "hook-inject requires spec-version 3");
+                    }
+                    expectArgs(specPath, lineNo, parts, 8,
+                            "hook-inject<TAB><owner><TAB><name><TAB><desc><TAB><point><TAB><hook-owner><TAB><hook-name><TAB><hook-desc>");
+                    requireInternalName(specPath, lineNo, "hook-inject owner", parts[1]);
+                    requireMethodName(specPath, lineNo, "hook-inject method name", parts[2]);
+                    requireMethodDescriptor(specPath, lineNo, "hook-inject descriptor", parts[3]);
+                    ClassTransformer.HookPoint point;
+                    try {
+                        point = ClassTransformer.parsePoint(parts[4]);
+                    } catch (IOException e) {
+                        throw specError(specPath, lineNo, e.getMessage());
+                    }
+                    requireInternalName(specPath, lineNo, "hook-inject hook owner", parts[5]);
+                    requireMethodName(specPath, lineNo, "hook-inject hook method name", parts[6]);
+                    requireMethodDescriptor(specPath, lineNo, "hook-inject hook descriptor", parts[7]);
+                    if (!parts[7].endsWith(")V")) {
+                        throw specError(specPath, lineNo, "hook-inject hook descriptor must end with ')V'");
+                    }
+                    ops.add(new HookInject(parts[1], parts[2], parts[3], point,
+                            parts[5], parts[6], parts[7]));
+                }
+                case "call-redirect" -> {
+                    seenOperation = true;
+                    if ("2".equals(specVersion)) {
+                        throw specError(specPath, lineNo, "call-redirect requires spec-version 3");
+                    }
+                    if (parts.length != 10 && parts.length != 11) {
+                        throw specError(specPath, lineNo,
+                                "expected call-redirect<TAB><owner><TAB><name><TAB><desc><TAB><old-owner><TAB><old-name><TAB><old-desc><TAB><new-owner><TAB><new-name><TAB><new-desc>[<TAB><n>]");
+                    }
+                    requireInternalName(specPath, lineNo, "call-redirect owner", parts[1]);
+                    requireMethodName(specPath, lineNo, "call-redirect method name", parts[2]);
+                    requireMethodDescriptor(specPath, lineNo, "call-redirect descriptor", parts[3]);
+                    requireInternalName(specPath, lineNo, "call-redirect old owner", parts[4]);
+                    requireMethodName(specPath, lineNo, "call-redirect old method name", parts[5]);
+                    requireMethodDescriptor(specPath, lineNo, "call-redirect old descriptor", parts[6]);
+                    requireInternalName(specPath, lineNo, "call-redirect new owner", parts[7]);
+                    requireMethodName(specPath, lineNo, "call-redirect new method name", parts[8]);
+                    requireMethodDescriptor(specPath, lineNo, "call-redirect new descriptor", parts[9]);
+                    Integer index = null;
+                    if (parts.length == 11) {
+                        if (!parts[10].matches("[1-9][0-9]*")) {
+                            throw specError(specPath, lineNo,
+                                    "call-redirect index must be a positive 1-based integer");
+                        }
+                        try {
+                            index = Integer.parseInt(parts[10]);
+                        } catch (NumberFormatException e) {
+                            throw specError(specPath, lineNo, "call-redirect index out of range");
+                        }
+                    }
+                    ops.add(new CallRedirect(parts[1], parts[2], parts[3],
+                            parts[4], parts[5], parts[6], parts[7], parts[8], parts[9], index));
+                }
+                case "json-patch" -> {
+                    seenOperation = true;
+                    if ("2".equals(specVersion)) {
+                        throw specError(specPath, lineNo, "json-patch requires spec-version 3");
+                    }
+                    expectArgs(specPath, lineNo, parts, 3, "json-patch<TAB><jar-path><TAB><patch-file>");
+                    String jarPath = requireJarPath(specPath, lineNo, parts[1], "json-patch jar path");
+                    String patchRel = requirePatchsetRelPath(specPath, lineNo, parts[2]);
+                    byte[] patchBytes = readPatchsetFile(specPath, lineNo, patchRel, root, realRoot,
+                            "json-patch file");
+                    List<JsonPatch.Operation> patchOps = JsonPatch.parseDocument(patchBytes,
+                            specPath + ":" + lineNo + " (" + patchRel + ")");
+                    ops.add(new JsonPatchOp(jarPath, patchRel, patchOps));
+                }
                 default -> throw specError(specPath, lineNo, "unknown operation '" + command + "'");
             }
         }
@@ -455,9 +785,9 @@ public final class SailsPatcher {
         if (specVersion == null) {
             throw new IOException("Missing spec-version header in " + specPath);
         }
-        if (!SPEC_VERSION.equals(specVersion)) {
+        if (!SUPPORTED_SPEC_VERSIONS.contains(specVersion)) {
             throw new IOException("Unsupported spec-version '" + specVersion + "' in " + specPath
-                    + " (expected " + SPEC_VERSION + ")");
+                    + " (supported: 2, 3)");
         }
         if (mcVersion == null) {
             throw new IOException("Missing mc-version header in " + specPath);
@@ -475,23 +805,92 @@ public final class SailsPatcher {
         }
         validatePatchsetVersion(patchsetVersion, mcVersion);
         validateConflicts(ops);
-        return ops;
+        return new PatchSpec(specVersion, List.copyOf(ops));
+    }
+
+    private static byte[] readPatchsetFile(Path specPath, int lineNo, String relative,
+                                           Path root, Path realRoot, String label) throws IOException {
+        Path candidate = root.resolve(relative.replace('/', java.io.File.separatorChar)).normalize();
+        if (!candidate.startsWith(root)) {
+            throw specError(specPath, lineNo, label + " escapes the patchset directory: " + relative);
+        }
+        if (!Files.isRegularFile(candidate)) {
+            throw specError(specPath, lineNo, label + " not found inside patchset: " + relative);
+        }
+        Path real = candidate.toRealPath();
+        if (!real.startsWith(realRoot)) {
+            throw specError(specPath, lineNo, label + " escapes the patchset directory via symlink: "
+                    + relative);
+        }
+        return Files.readAllBytes(real);
+    }
+
+    private static void requireInternalName(Path specPath, int lineNo, String label, String value)
+            throws IOException {
+        if (!Descriptors.isInternalName(value)) {
+            throw specError(specPath, lineNo, label + " must be a JVM internal name: '" + value + "'");
+        }
+    }
+
+    private static void requireMethodName(Path specPath, int lineNo, String label, String value)
+            throws IOException {
+        if (!Descriptors.isMemberName(value, true)) {
+            throw specError(specPath, lineNo, label + " is invalid: '" + value + "'");
+        }
+    }
+
+    private static void requireMethodDescriptor(Path specPath, int lineNo, String label, String value)
+            throws IOException {
+        try {
+            Descriptors.validateMethodDescriptor(value, label);
+        } catch (IOException e) {
+            throw specError(specPath, lineNo, e.getMessage());
+        }
     }
 
     private static void validateConflicts(List<Op> ops) throws IOException {
         for (int i = 0; i < ops.size(); i++) {
-            if (!(ops.get(i) instanceof ResourceCopy copy)) {
-                continue;
-            }
-            for (int j = 0; j < ops.size(); j++) {
-                if (i == j) {
-                    continue;
+            Op op = ops.get(i);
+            if (op instanceof ResourceCopy copy) {
+                for (int j = 0; j < ops.size(); j++) {
+                    if (i == j) {
+                        continue;
+                    }
+                    Op other = ops.get(j);
+                    if (other.matches(copy.jarPath())) {
+                        throw new IOException("Patch conflict: " + copy.describe()
+                                + " conflicts with " + other.describe()
+                                + " on jar entry '" + copy.jarPath() + "'");
+                    }
                 }
-                Op other = ops.get(j);
-                if (other.matches(copy.jarPath())) {
-                    throw new IOException("Patch conflict: " + copy.describe()
-                            + " conflicts with " + other.describe()
-                            + " on jar entry '" + copy.jarPath() + "'");
+            }
+            if (op instanceof JsonPatchOp json) {
+                for (int j = 0; j < ops.size(); j++) {
+                    if (i == j) {
+                        continue;
+                    }
+                    Op other = ops.get(j);
+                    if (other instanceof JsonPatchOp) {
+                        continue;
+                    }
+                    if (other.matches(json.jarPath())) {
+                        throw new IOException("Patch conflict: " + json.describe()
+                                + " conflicts with " + other.describe()
+                                + " on jar entry '" + json.jarPath() + "'");
+                    }
+                }
+            }
+            if (op instanceof ClassAdd add) {
+                for (int j = 0; j < ops.size(); j++) {
+                    if (i == j) {
+                        continue;
+                    }
+                    Op other = ops.get(j);
+                    if (other.matches(add.jarPath())) {
+                        throw new IOException("Patch conflict: " + add.describe()
+                                + " conflicts with " + other.describe()
+                                + " on jar entry '" + add.jarPath() + "'");
+                    }
                 }
             }
         }
@@ -609,14 +1008,38 @@ public final class SailsPatcher {
         return out.toString();
     }
 
+    private record PatchSpec(String specVersion, List<Op> ops) {
+    }
+
     private record Summary(int operations, int patchedEntries, int addedEntries,
                            int deletedEntries, int strippedSignatures) {
+    }
+
+    private enum Layer {
+        STRUCTURE, DATA, CLASS
     }
 
     private interface Op {
         boolean matches(String entryName);
 
         String describe();
+
+        default Layer layer() {
+            if (this instanceof EntryDelete || this instanceof EntryDeletePrefix
+                    || this instanceof ResourceCopy) {
+                return Layer.STRUCTURE;
+            }
+            if (this instanceof ClassStringReplace || this instanceof ClassStringReplaceRegex
+                    || this instanceof ClassAdd || this instanceof HookInject
+                    || this instanceof CallRedirect) {
+                return Layer.CLASS;
+            }
+            return Layer.DATA;
+        }
+    }
+
+    private interface EntryDataOp extends Op {
+        String classPath();
     }
 
     private interface DataOp extends Op {
@@ -660,10 +1083,16 @@ public final class SailsPatcher {
         }
     }
 
-    private record ClassStringReplace(String classPath, String from, String to) implements DataOp {
+    private record ClassStringReplace(String classPath, String from, String to)
+            implements DataOp, EntryDataOp {
         @Override
         public boolean matches(String entryName) {
             return entryName.equals(classPath);
+        }
+
+        @Override
+        public String classPath() {
+            return classPath;
         }
 
         @Override
@@ -683,10 +1112,16 @@ public final class SailsPatcher {
     }
 
     private record ClassStringReplaceRegex(String classPath, String regex,
-                                           String replacement, Pattern pattern) implements DataOp {
+                                           String replacement, Pattern pattern)
+            implements DataOp, EntryDataOp {
         @Override
         public boolean matches(String entryName) {
             return entryName.equals(classPath);
+        }
+
+        @Override
+        public String classPath() {
+            return classPath;
         }
 
         @Override
@@ -870,6 +1305,117 @@ public final class SailsPatcher {
         public String describe() {
             return "resource-ensure-line " + path + " \"" + line + "\"";
         }
+    }
+
+    private record JsonPatchOp(String jarPath, String patchFile,
+                               List<JsonPatch.Operation> patchOps) implements DataOp {
+        @Override
+        public boolean matches(String entryName) {
+            return entryName.equals(jarPath);
+        }
+
+        @Override
+        public byte[] apply(byte[] data) throws IOException {
+            return JsonPatch.apply(data, patchOps, jarPath);
+        }
+
+        @Override
+        public String describe() {
+            return "json-patch " + jarPath + " <- " + patchFile;
+        }
+    }
+
+    private record ClassAdd(String sourcePath, String jarPath, byte[] content) implements Op {
+        @Override
+        public boolean matches(String entryName) {
+            return entryName.equals(jarPath);
+        }
+
+        @Override
+        public String describe() {
+            return "class-add " + sourcePath + " -> " + jarPath;
+        }
+    }
+
+    private record HookInject(String owner, String name, String desc,
+                              ClassTransformer.HookPoint point,
+                              String hookOwner, String hookName, String hookDesc) implements Op {
+        @Override
+        public boolean matches(String entryName) {
+            return entryName.equals(owner + ".class");
+        }
+
+        @Override
+        public String describe() {
+            return "hook-inject " + owner + "." + name + desc + " at " + point.describe()
+                    + " -> " + hookOwner + "." + hookName + hookDesc;
+        }
+    }
+
+    private record CallRedirect(String owner, String name, String desc,
+                                String oldOwner, String oldName, String oldDesc,
+                                String newOwner, String newName, String newDesc,
+                                Integer index) implements Op {
+        @Override
+        public boolean matches(String entryName) {
+            return entryName.equals(owner + ".class");
+        }
+
+        @Override
+        public String describe() {
+            return "call-redirect " + owner + "." + name + desc + " "
+                    + oldOwner + "." + oldName + oldDesc + " -> "
+                    + newOwner + "." + newName + newDesc
+                    + (index == null ? "" : " #" + index);
+        }
+    }
+
+    private static final class EntryData {
+        final String name;
+        final long timeMillis;
+        final boolean hasTime;
+        final boolean directory;
+        byte[] data;
+
+        EntryData(String name, byte[] data, long timeMillis, boolean hasTime, boolean directory) {
+            this.name = name;
+            this.data = data;
+            this.timeMillis = timeMillis;
+            this.hasTime = hasTime;
+            this.directory = directory;
+        }
+    }
+
+    private static final class NewEntry {
+        final int opIndex;
+        final String path;
+        final boolean classAdd;
+        byte[] data;
+
+        NewEntry(int opIndex, String path, byte[] data, boolean classAdd) {
+            this.opIndex = opIndex;
+            this.path = path;
+            this.data = data;
+            this.classAdd = classAdd;
+        }
+
+        int opIndex() {
+            return opIndex;
+        }
+    }
+
+    private static final class JarModel {
+        final LinkedHashMap<String, EntryData> entries = new LinkedHashMap<>();
+        final List<NewEntry> additions = new ArrayList<>();
+        final Set<String> newPaths = new LinkedHashSet<>();
+        final Set<String> modifiedExisting = new LinkedHashSet<>();
+        final Set<String> deletedPaths = new LinkedHashSet<>();
+        final Set<String> resourceCopyPaths = new LinkedHashSet<>();
+        final Set<String> jsonPatchPaths = new LinkedHashSet<>();
+        final Map<String, byte[]> addedClasses = new LinkedHashMap<>();
+        final Set<String> addedClassPaths = new LinkedHashSet<>();
+        int deletedCount;
+        int strippedSignatures;
     }
 
     private static String decodeText(byte[] data, String path) throws IOException {
