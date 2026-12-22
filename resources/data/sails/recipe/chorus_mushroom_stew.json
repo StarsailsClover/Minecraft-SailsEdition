@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:chorus_fruit",
+    "minecraft:brown_mushroom",
+    "minecraft:bowl"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sails:chorus_mushroom_stew"
+  }
+}

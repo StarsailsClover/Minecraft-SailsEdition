@@ -1,0 +1,12 @@
+{
+  "values": [
+    "sails:voidcrystal_block",
+    "sails:voidcrystal_bricks",
+    "sails:chiseled_voidcrystal_bricks",
+    "sails:voidcrystal_brick_stairs",
+    "sails:voidcrystal_brick_slab",
+    "sails:voidcrystal_brick_wall",
+    "sails:voidcrystal_lamp",
+    "sails:voidcrystal_cluster"
+  ]
+}

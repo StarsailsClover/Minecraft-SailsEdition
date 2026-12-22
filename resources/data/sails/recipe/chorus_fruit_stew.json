@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:chorus_fruit",
+    "minecraft:popped_chorus_fruit",
+    "minecraft:bowl"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sails:chorus_fruit_stew"
+  }
+}

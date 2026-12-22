@@ -14,28 +14,39 @@ applied locally to an official jar that you already own.
 
 ## Status: `26.4.1-sails.5`
 
-Patch Spec v3 release, applied through MDL's native patchset support
-(`mdl.patchset/v1`, MDL v26.6.0-alpha.4+):
+Drop 1 "Echoes of the Void" first-wave foundation, applied through MDL's native
+patchset support (`mdl.patchset/v1`, MDL v26.6.0-alpha.4+):
 
+- **Drop 1 art drop v0.4** (Stardust Night Purple): 14 original textures and
+  43 resource JSON files under `resources/assets/sails/`, injected with
+  `resource-copy`,
+- **original `content/` module** compiled for 26.4.1 (JDK 25): registers the
+  8 voidcrystal blocks, their BlockItems, 6 standalone items, `sails:blink` /
+  `sails:still_gaze` effects, `sails:blink` potion and a `sails:main` creative
+  tab before built-in registries freeze,
+- data pack resources: block loot tables, crafting/stonecutting/smelting
+  recipes, custom block tags, `minecraft:mineable/pickaxe` and
+  `minecraft:needs_iron_tool` additions via `json-patch`, and `en_us` /
+  `zh_cn` language entries,
+- first gameplay hook: **Still Gaze** via `call-redirect` static forwarding on
+  `Enderman.isBeingStaredBy` (`LivingEntity.isLookingAtMe` →
+  `SailsHooks.isLookingAtMe`), suppressing enderman stare aggro for players
+  with `sails:still_gaze`,
 - complete **Sails Patch Spec v3** engine in `SailsPatcher`: optional
-  `--mappings` ProGuard mapping resolution, `class-add`, `hook-inject`
-  (entry, before-return, before/after-invoke, after-get, after-put),
+  `--mappings` ProGuard mapping resolution, `class-add`, `hook-inject`,
   `call-redirect` (same-kind redirects and static forwarding) and RFC 6902
   `json-patch` with deterministic serialization,
-- fail-closed validation, layered execution, conflict detection, stack-map
-  recomputation, structural verification, deterministic new-entry timestamps,
-  signature stripping and atomic output writes,
 - ASM 9.10.1 is vendored and shaded into the self-contained `SailsPatcher.jar`
   (no extra runtime dependencies for users),
-- existing visible behavior is unchanged: window title shows
-  `Minecraft Sails Edition 26.4.1` and the main menu includes the original
-  `Sails Edition!` splash line,
+- window title shows `Minecraft Sails Edition 26.4.1` and the main menu includes
+  the original `Sails Edition!` splash line,
 - upstream sync polling, bootstrap tooling and CI verification are retained;
   when Mojang metadata publishes `client_mappings`/`server_mappings`, the
   upstream helper pins, verifies in a temporary cache and passes them to the
   patcher,
-- the dedicated-server side still has no changes and copies the official server
-  jar unchanged.
+- gameplay hooks (blink tick, echo wisp entity, eye of echo, starfall ruins
+  structure/worldgen) and the dedicated-server bundle patch are follow-up
+  slices.
 
 Versioning keeps Mojang's manifest version verbatim as `mc_version` and uses
 `<mc_version>-sails.<N>` for Sails releases; see

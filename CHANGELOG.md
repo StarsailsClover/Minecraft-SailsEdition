@@ -22,6 +22,20 @@ All notable changes to Minecraft Sails Edition are documented in this file.
     client jar through `resource-copy` entries in `patches/client.patch`.
   - Art specification, palette and End palette research under
     `docs/drops/drop-1-echoes/art/`.
+- **Drop 1 first-wave content module** (`content/`):
+  - JDK 25 content source and build scripts compiled against 26.4.1; compiled
+    classes committed under `content/classes/` for `class-add` injection.
+  - Registers 8 `voidcrystal_*` blocks, their `BlockItem`s, 6 standalone items,
+    `sails:blink` / `sails:still_gaze` effects, the `sails:blink` potion and a
+    `sails:main` creative tab before built-in registries freeze.
+  - Data pack resources: block loot tables, crafting/stonecutting/smelting
+    recipes, `sails:voidcrystal_blocks` and `sails:blink_blacklist` tags,
+    `en_us` / `zh_cn` language files, and `json-patch` additions to
+    `minecraft:mineable/pickaxe` and `minecraft:needs_iron_tool`.
+  - Still Gaze gameplay hook: `call-redirect` static forwarding from
+    `Enderman.isBeingStaredBy` (`LivingEntity.isLookingAtMe`) to
+    `dev.sails.content.SailsHooks.isLookingAtMe`, returning `false` for
+    players with `sails:still_gaze` and delegating otherwise.
 
 ## [26.4.1-sails.4] - 2026-12-21
 

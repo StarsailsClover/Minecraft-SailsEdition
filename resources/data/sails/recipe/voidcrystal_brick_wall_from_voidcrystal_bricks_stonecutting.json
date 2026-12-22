@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "sails:voidcrystal_bricks",
+  "result": {
+    "count": 1,
+    "id": "sails:voidcrystal_brick_wall"
+  }
+}

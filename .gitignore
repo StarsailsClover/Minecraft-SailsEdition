@@ -4,6 +4,8 @@
 .scratch/
 patcher/.build/
 *.class
+!content/classes/
+!content/classes/**/*.class
 *.log
 __pycache__/
 *.pyc

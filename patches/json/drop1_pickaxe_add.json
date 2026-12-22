@@ -1,0 +1,42 @@
+[
+  {
+    "op": "add",
+    "path": "/values/-",
+    "value": "sails:voidcrystal_block"
+  },
+  {
+    "op": "add",
+    "path": "/values/-",
+    "value": "sails:voidcrystal_bricks"
+  },
+  {
+    "op": "add",
+    "path": "/values/-",
+    "value": "sails:chiseled_voidcrystal_bricks"
+  },
+  {
+    "op": "add",
+    "path": "/values/-",
+    "value": "sails:voidcrystal_brick_stairs"
+  },
+  {
+    "op": "add",
+    "path": "/values/-",
+    "value": "sails:voidcrystal_brick_slab"
+  },
+  {
+    "op": "add",
+    "path": "/values/-",
+    "value": "sails:voidcrystal_brick_wall"
+  },
+  {
+    "op": "add",
+    "path": "/values/-",
+    "value": "sails:voidcrystal_lamp"
+  },
+  {
+    "op": "add",
+    "path": "/values/-",
+    "value": "sails:voidcrystal_cluster"
+  }
+]

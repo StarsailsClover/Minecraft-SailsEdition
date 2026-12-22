@@ -71,3 +71,43 @@ resource-copy	resources/assets/sails/textures/item/vial_of_still_gaze.png	assets
 resource-copy	resources/assets/sails/textures/item/void_shard.png	assets/sails/textures/item/void_shard.png
 resource-copy	resources/assets/sails/textures/mob_effect/blink.png	assets/sails/textures/mob_effect/blink.png
 resource-copy	resources/assets/sails/textures/mob_effect/still_gaze.png	assets/sails/textures/mob_effect/still_gaze.png
+
+# Drop 1 content module (blocks/items/effects/potion).
+class-add	content/classes/dev/sails/content/SailsContent.class	dev/sails/content/SailsContent.class
+class-add	content/classes/dev/sails/content/SailsMobEffect.class	dev/sails/content/SailsMobEffect.class
+class-add	content/classes/dev/sails/content/SailsStairBlock.class	dev/sails/content/SailsStairBlock.class
+class-add	content/classes/net/minecraft/world/item/SailsCreativeTabGenerator.class	net/minecraft/world/item/SailsCreativeTabGenerator.class
+hook-inject	net/minecraft/core/registries/BuiltinRegistryBuilder	bootStrap	()V	before-invoke:net/minecraft/core/registries/BuiltinRegistryBuilder#freeze()V	dev/sails/content/SailsContent	bootstrap	(Lnet/minecraft/core/registries/BuiltinRegistryBuilder;)V
+
+# Drop 1 data pack resources (loot tables, recipes, tags, language).
+resource-copy	resources/assets/sails/lang/en_us.json	assets/sails/lang/en_us.json
+resource-copy	resources/assets/sails/lang/zh_cn.json	assets/sails/lang/zh_cn.json
+resource-copy	resources/data/sails/loot_table/blocks/chiseled_voidcrystal_bricks.json	data/sails/loot_table/blocks/chiseled_voidcrystal_bricks.json
+resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_block.json	data/sails/loot_table/blocks/voidcrystal_block.json
+resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_brick_slab.json	data/sails/loot_table/blocks/voidcrystal_brick_slab.json
+resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_brick_stairs.json	data/sails/loot_table/blocks/voidcrystal_brick_stairs.json
+resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_brick_wall.json	data/sails/loot_table/blocks/voidcrystal_brick_wall.json
+resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_bricks.json	data/sails/loot_table/blocks/voidcrystal_bricks.json
+resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_cluster.json	data/sails/loot_table/blocks/voidcrystal_cluster.json
+resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_lamp.json	data/sails/loot_table/blocks/voidcrystal_lamp.json
+resource-copy	resources/data/sails/recipe/chiseled_voidcrystal_bricks.json	data/sails/recipe/chiseled_voidcrystal_bricks.json
+resource-copy	resources/data/sails/recipe/chorus_fruit_stew.json	data/sails/recipe/chorus_fruit_stew.json
+resource-copy	resources/data/sails/recipe/chorus_mushroom_stew.json	data/sails/recipe/chorus_mushroom_stew.json
+resource-copy	resources/data/sails/recipe/roasted_chorus_fruit_from_smoking.json	data/sails/recipe/roasted_chorus_fruit_from_smoking.json
+resource-copy	resources/data/sails/recipe/roasted_chorus_fruit.json	data/sails/recipe/roasted_chorus_fruit.json
+resource-copy	resources/data/sails/recipe/voidcrystal_block.json	data/sails/recipe/voidcrystal_block.json
+resource-copy	resources/data/sails/recipe/voidcrystal_brick_slab_from_voidcrystal_bricks_stonecutting.json	data/sails/recipe/voidcrystal_brick_slab_from_voidcrystal_bricks_stonecutting.json
+resource-copy	resources/data/sails/recipe/voidcrystal_brick_slab.json	data/sails/recipe/voidcrystal_brick_slab.json
+resource-copy	resources/data/sails/recipe/voidcrystal_brick_stairs_from_voidcrystal_bricks_stonecutting.json	data/sails/recipe/voidcrystal_brick_stairs_from_voidcrystal_bricks_stonecutting.json
+resource-copy	resources/data/sails/recipe/voidcrystal_brick_stairs.json	data/sails/recipe/voidcrystal_brick_stairs.json
+resource-copy	resources/data/sails/recipe/voidcrystal_brick_wall_from_voidcrystal_bricks_stonecutting.json	data/sails/recipe/voidcrystal_brick_wall_from_voidcrystal_bricks_stonecutting.json
+resource-copy	resources/data/sails/recipe/voidcrystal_brick_wall.json	data/sails/recipe/voidcrystal_brick_wall.json
+resource-copy	resources/data/sails/recipe/voidcrystal_bricks.json	data/sails/recipe/voidcrystal_bricks.json
+resource-copy	resources/data/sails/recipe/voidcrystal_lamp.json	data/sails/recipe/voidcrystal_lamp.json
+resource-copy	resources/data/sails/tags/block/blink_blacklist.json	data/sails/tags/block/blink_blacklist.json
+resource-copy	resources/data/sails/tags/block/voidcrystal_blocks.json	data/sails/tags/block/voidcrystal_blocks.json
+json-patch	data/minecraft/tags/block/mineable/pickaxe.json	patches/json/drop1_pickaxe_add.json
+json-patch	data/minecraft/tags/block/needs_iron_tool.json	patches/json/drop1_needs_iron_tool_add.json
+class-add	content/classes/dev/sails/content/SailsHooks.class	dev/sails/content/SailsHooks.class
+# Static forwarding: Still Gaze suppresses Enderman stare detection.
+call-redirect	net/minecraft/world/entity/monster/Enderman	isBeingStaredBy	(Lnet/minecraft/world/entity/player/Player;)Z	net/minecraft/world/entity/monster/Enderman	isLookingAtMe	(Lnet/minecraft/world/entity/LivingEntity;DZZ[D)Z	dev/sails/content/SailsHooks	isLookingAtMe	(Lnet/minecraft/world/entity/monster/Enderman;Lnet/minecraft/world/entity/LivingEntity;DZZ[D)Z

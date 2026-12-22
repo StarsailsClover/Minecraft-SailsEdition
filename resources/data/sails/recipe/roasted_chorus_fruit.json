@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smelting",
+  "cookingtime": 200,
+  "experience": 0.1,
+  "ingredient": "minecraft:popped_chorus_fruit",
+  "result": {
+    "id": "sails:roasted_chorus_fruit"
+  }
+}

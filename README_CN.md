@@ -8,14 +8,17 @@ Sails Edition 是一个**补丁式分叉**的非官方 Minecraft: Java Edition �
 
 ## 当前状态：`26.4.1-sails.5`
 
-补丁规范 v3 版本，通过 MDL 原生 patchset 支持（`mdl.patchset/v1`，需 MDL v26.6.0-alpha.4+）落地：
+Drop 1「末地回响」第一波基建，通过 MDL 原生 patchset 支持（`mdl.patchset/v1`，需 MDL v26.6.0-alpha.4+）落地：
 
-- `SailsPatcher` 完整实现 **Sails 补丁规范 v3**：可选 `--mappings` ProGuard 映射解析、`class-add`、`hook-inject`（entry、before-return、before/after-invoke、after-get、after-put）、`call-redirect`（同族重定向与静态转发）以及确定性的 RFC 6902 `json-patch`；
-- 失败关闭校验、分层执行、冲突检测、栈帧重算、结构校验、确定性新条目时间戳、签名剥离与原子写出；
+- **Drop 1 美术 v0.4**（星尘夜紫）：`resources/assets/sails/` 下 14 张原创贴图与 43 个资源 JSON，通过 `resource-copy` 注入；
+- **原创 `content/` 模块**：按 26.4.1（JDK 25）编译，注册 8 个虚晶方块及其 BlockItem、6 个独立物品、`sails:blink` / `sails:still_gaze` 状态效果、`sails:blink` 药水与 `sails:main` 创造标签页（在 BuiltInRegistries freeze 之前注入）；
+- 数据包资源：方块战利品表、合成/切石/熔炼配方、自定义方块标签、通过 `json-patch` 追加的 `minecraft:mineable/pickaxe` / `minecraft:needs_iron_tool`，以及 `en_us` / `zh_cn` 语言条目；
+- 首个玩法 hook：**静视** 通过 `call-redirect` 静态转发挂接 `Enderman.isBeingStaredBy`（`LivingEntity.isLookingAtMe` → `SailsHooks.isLookingAtMe`），拥有 `sails:still_gaze` 的玩家不会触发末影人注视激怒；
+- `SailsPatcher` 完整实现 **Sails 补丁规范 v3**：可选 `--mappings` ProGuard 映射解析、`class-add`、`hook-inject`、`call-redirect`（同族重定向与静态转发）以及确定性的 RFC 6902 `json-patch`；
 - ASM 9.10.1 已内置并以 shade 方式打进自包含的 `SailsPatcher.jar`，用户机器不需要额外运行时依赖；
-- 既有可见行为不变：窗口标题显示 `Minecraft Sails Edition 26.4.1`，主菜单保留原创标语 `Sails Edition!`；
+- 既有可见行为保持不变：窗口标题显示 `Minecraft Sails Edition 26.4.1`，主菜单保留原创标语 `Sails Edition!`；
 - 保留上游同步轮询、基线引导与 CI 校验；当 Mojang 元数据提供 `client_mappings` / `server_mappings` 时，上游工具会固定描述、在临时缓存中校验并传给 patcher；
-- 服务端侧仍暂无改动，原样复制官方 server jar。
+- 玩法 hook（闪现 tick、回响灵实体、回响之眼、星陨遗迹结构与世界生成）以及 dedicated server bundle patch 为后续提交。
 
 版本号策略：Mojang 的 manifest 版本号逐字保留为 `mc_version`，Sails 自身发行版本使用 `<mc_version>-sails.<N>`；详见 [docs/VERSIONING_CN.md](docs/VERSIONING_CN.md)。上游轮询与基线引导说明见 [docs/UPSTREAM_CN.md](docs/UPSTREAM_CN.md)。
 

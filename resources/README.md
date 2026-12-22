@@ -21,6 +21,15 @@ texture is an original recolour of the vanilla allay layout (same UVs and alpha 
 The resource files alone do not register any block, item, effect or entity — they are consumed by the
 Drop 1 content module (`class-add` / `hook-inject` in `patches/client.patch` and `patches/server.patch`).
 
+Additional Drop 1 data/resources added with the first-wave content module:
+
+- `assets/sails/lang/en_us.json`, `zh_cn.json` — block/item/effect/potion/tab translations
+- `data/sails/tags/block/voidcrystal_blocks.json` — all 8 voidcrystal blocks
+- `data/sails/tags/block/blink_blacklist.json` — blink blacklist blocks
+- `data/sails/loot_table/blocks/*.json` — block loot tables (cluster drops 2–4 shards or silk-touches itself)
+- `data/sails/recipe/*.json` — crafting, stonecutting, smelting/smoking and stew recipes
+- `patches/json/drop1_*_add.json` — `json-patch` additions to vanilla pickaxe/iron-tool block tags
+
 ## References
 
 - `docs/drops/drop-1-echoes/art/ART_SPEC_v0.4_CN.md` — full art spec (palette, per-asset design, UV notes)
