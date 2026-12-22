@@ -45,6 +45,26 @@ All notable changes to Minecraft Sails Edition are documented in this file.
     Still Gaze (1:00, glass-bottle conversion), `sails:blink` (3:00) /
     `sails:long_blink` (8:00) potions and six data-driven 26.4.1 brewing
     recipes.
+  - **Echo Wisp** (`sails:echo_wisp`): passive 8-health flying mob registered
+    in `BuiltInRegistries.ENTITY_TYPE`, with spawn egg, `sails:echo_wisp`
+    entity loot table (1–2 void shards + looting bonus), Allay-model renderer
+    registered through `BuiltInClientRegistries.ENTITY_RENDERER`, full-bright
+    lighting, home/cluster orbit AI, startled 8–16 block teleport with 8
+    attempts and 1.5 s cooldown, and 2 s panic flight.
+  - **Eye of Echo** (`sails:eye_of_echo` entity + `EyeOfEchoItem`): End-only
+    locator that consumes one `sails:void_shard` (not in creative), locates
+    structures in `sails:eye_of_echo_locatable` (`minecraft:end_city` and
+    reserved `sails:starfall_ruins`), enforces a 2 s cooldown and one active
+    eye per player, and drops itself as a non-shattering item after flight.
+  - **Voidcrystal lamp** `animateTick` end-rod shimmer particles.
+  - `json-patch` adds a 6% `sails:vial_of_still_gaze` pool to the vanilla
+    End City treasure loot table.
+  - **Dedicated server bundle support**: `SailsPatcher` now detects Mojang's
+    server bundler, patches the nested `META-INF/versions/<mc>/server-<mc>.jar`
+    through `patches/server.patch`, replaces it in the outer jar and rewrites
+    the SHA-256 in `META-INF/versions.list`. The 26.4.1 server patch applies
+    49 operations (content classes, bootstrap/Blink/attribute hooks, Still
+    Gaze redirect, data resources and JSON patches; 42 added entries).
 
 ## [26.4.1-sails.4] - 2026-12-21
 

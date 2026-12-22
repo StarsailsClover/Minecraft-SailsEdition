@@ -177,5 +177,6 @@ v3 实现至少必须证明：
 
 - 上游同步在版本元数据提供 `downloads.client_mappings` / `downloads.server_mappings` 时，将其描述记录在 `upstream.json` 顶层的 `mappings` 对象中；映射文件下载到临时缓存，校验 SHA-1 与大小后通过 `--mappings` 传给 `SailsPatcher`，绝不提交。
 - 更多注入点（例如 `after-new` 或异常处理器入口）不属于 v3；新增注入点或改变语义必须递增 spec-version。
+- 服务端 bundler 透明处理：当 `--side server` 收到 Mojang bundler jar（包含 `META-INF/versions.list` 及其列出的嵌套服务端 jar）时，patcher 会把 `patches/server.patch` 应用到嵌套 jar，写回外层 jar 并更新 `META-INF/versions.list` 中的 SHA-256 字段，bundler 之后会正常解包并校验打好补丁的服务端 jar。
 
 <!-- G itH ub@ Star sa ilsC lover -->

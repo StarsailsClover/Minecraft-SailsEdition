@@ -27,6 +27,15 @@ JE **26.4.1** and injected into the official client jar via Patch Spec v3
 - **Blink potion**: `sails:blink` (3:00) and `sails:long_blink` (8:00) plus
   six data-driven 26.4.1 brewing recipes (awkward + popped chorus fruit,
   redstone, gunpowder, dragon's breath).
+- **Echo Wisp** (`EchoWisp`, `EchoWispRenderer`): 8-health passive flying mob
+  with spawn egg, orbit/startle AI, Allay-model full-bright renderer, and a
+  `DefaultAttributes.getSupplier` hook that installs its attribute supplier
+  after vanilla attribute holders are bound.
+- **Eye of Echo** (`EyeOfEcho`, `EyeOfEchoItem`): End-only structure locator
+  with void-shard focus cost, 2 s cooldown, one active eye per player, and
+  non-shattering flight that returns the item to the ground; client renderer
+  is registered by `SailsClient` during `BuiltInClientRegistries.bootStrap`.
+- **Voidcrystal lamp** (`SailsLampBlock`): `animateTick` end-rod shimmer.
 
 The bootstrap runs from a `hook-inject` before
 `BuiltinRegistryBuilder.freeze()` so all entries are registered before the

@@ -2,6 +2,7 @@ package dev.sails.content;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
+import net.minecraft.core.dispenser.DispenseBehaviorIds;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -10,12 +11,16 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.component.Consumables;
 import net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect;
@@ -61,6 +66,11 @@ public final class SailsContent {
     public static Item CHORUS_FRUIT_STEW;
     public static Item CHORUS_MUSHROOM_STEW;
     public static Item VIAL_OF_STILL_GAZE;
+    public static Item ECHO_WISP_SPAWN_EGG;
+
+    public static EntityType<EchoWisp> ECHO_WISP;
+    public static EntityType<EyeOfEcho> EYE_OF_ECHO_ENTITY;
+    public static AttributeSupplier ECHO_WISP_ATTRIBUTES;
 
     public static MobEffect BLINK;
     public static Holder<MobEffect> BLINK_HOLDER;
@@ -115,6 +125,47 @@ public final class SailsContent {
         Registry.register(BuiltInRegistries.BLOCK, blockKey(path), block);
         BLOCKS.add(block);
         return block;
+    }
+
+    private static boolean attributesInstalled;
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void onDefaultAttributesLookup(EntityType<?> requested) {
+        if (attributesInstalled) {
+            return;
+        }
+        attributesInstalled = true;
+        ECHO_WISP_ATTRIBUTES = EchoWisp.createAttributes().build();
+        try {
+            java.lang.reflect.Field suppliersField = net.minecraft.world.entity.ai.attributes.DefaultAttributes.class
+                    .getDeclaredField("SUPPLIERS");
+            suppliersField.setAccessible(true);
+            java.util.Map<EntityType<?>, AttributeSupplier> current =
+                    (java.util.Map<EntityType<?>, AttributeSupplier>) suppliersField.get(null);
+            java.util.Map<EntityType<?>, AttributeSupplier> updated = new java.util.HashMap<>(current);
+            updated.put(ECHO_WISP, ECHO_WISP_ATTRIBUTES);
+
+            Class<?> unsafeClass = Class.forName("sun.misc.Unsafe");
+            java.lang.reflect.Field theUnsafe = unsafeClass.getDeclaredField("theUnsafe");
+            theUnsafe.setAccessible(true);
+            Object unsafe = theUnsafe.get(null);
+            java.lang.reflect.Method staticFieldBase = unsafeClass.getMethod("staticFieldBase", java.lang.reflect.Field.class);
+            java.lang.reflect.Method staticFieldOffset = unsafeClass.getMethod("staticFieldOffset", java.lang.reflect.Field.class);
+            java.lang.reflect.Method putObject = unsafeClass.getMethod("putObject", Object.class, long.class, Object.class);
+            Object base = staticFieldBase.invoke(unsafe, suppliersField);
+            long offset = (Long) staticFieldOffset.invoke(unsafe, suppliersField);
+            putObject.invoke(unsafe, base, offset, java.util.Collections.unmodifiableMap(updated));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Unable to install Echo Wisp attributes", e);
+        }
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static <T extends net.minecraft.world.entity.Entity> EntityType<T> registerEntityType(
+            String path, EntityType.Builder<T> builder) {
+        ResourceKey key = ResourceKey.create(Registries.ENTITY_TYPE, id(path));
+        EntityType<T> type = builder.build(key);
+        return (EntityType<T>) Registry.register((Registry) BuiltInRegistries.ENTITY_TYPE, key, type);
     }
 
     private static Item registerBlockItem(String path, Block block) {
@@ -177,7 +228,7 @@ public final class SailsContent {
         VOIDCRYSTAL_BRICKS = registerSimpleBlock("voidcrystal_bricks", 1.5F, 6.0F);
         CHISELED_VOIDCRYSTAL_BRICKS = registerSimpleBlock("chiseled_voidcrystal_bricks", 1.5F, 6.0F);
 
-        VOIDCRYSTAL_LAMP = registerBlock("voidcrystal_lamp", new Block(
+        VOIDCRYSTAL_LAMP = registerBlock("voidcrystal_lamp", new SailsLampBlock(
                 net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
                         .setId(blockKey("voidcrystal_lamp"))
                         .mapColor(MapColor.COLOR_PURPLE)
@@ -223,7 +274,27 @@ public final class SailsContent {
         registerBlockItem("voidcrystal_cluster", VOIDCRYSTAL_CLUSTER);
 
         VOID_SHARD = registerItem("void_shard", new Item.Properties());
-        EYE_OF_ECHO = registerItem("eye_of_echo", new Item.Properties().stacksTo(1));
+        ResourceKey<Item> eyeKey = itemKey("eye_of_echo");
+        EYE_OF_ECHO = Registry.register(BuiltInRegistries.ITEM, eyeKey,
+                new EyeOfEchoItem(new Item.Properties().setId(eyeKey).stacksTo(1)));
+        ITEMS.add(EYE_OF_ECHO);
+
+        ECHO_WISP = registerEntityType("echo_wisp",
+                EntityType.Builder.<EchoWisp>of((type, level) -> new EchoWisp(type, level), MobCategory.AMBIENT)
+                        .sized(0.5F, 0.5F)
+                        .clientTrackingRange(8));
+        EYE_OF_ECHO_ENTITY = registerEntityType("eye_of_echo",
+                EntityType.Builder.<EyeOfEcho>of((type, level) -> new EyeOfEcho(type, level), MobCategory.MISC)
+                        .sized(0.25F, 0.25F)
+                        .clientTrackingRange(4)
+                        .updateInterval(10));
+        ResourceKey<Item> spawnEggKey = itemKey("echo_wisp_spawn_egg");
+        ECHO_WISP_SPAWN_EGG = Registry.register(BuiltInRegistries.ITEM, spawnEggKey,
+                new SpawnEggItem(new Item.Properties()
+                        .setId(spawnEggKey)
+                        .spawns(ECHO_WISP)
+                        .dispensed(DispenseBehaviorIds.SPAWN_EGG)));
+        ITEMS.add(ECHO_WISP_SPAWN_EGG);
 
         BLINK = Registry.register(BuiltInRegistries.MOB_EFFECT, effectKey("blink"),
                 new SailsMobEffect(MobEffectCategory.BENEFICIAL, 0x795c96));

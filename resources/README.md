@@ -10,13 +10,13 @@ texture is an original recolour of the vanilla allay layout (same UVs and alpha 
 | Path | Content |
 | --- | --- |
 | `assets/sails/textures/block/` | 5 textures: `voidcrystal_block`, `voidcrystal_bricks`, `chiseled_voidcrystal_bricks`, `voidcrystal_lamp`, `voidcrystal_cluster` |
-| `assets/sails/textures/item/` | 6 textures: `void_shard`, `eye_of_echo`, `roasted_chorus_fruit`, `chorus_fruit_stew`, `chorus_mushroom_stew`, `vial_of_still_gaze` |
+| `assets/sails/textures/item/` | 7 textures: `void_shard`, `eye_of_echo`, `echo_wisp_spawn_egg`, `roasted_chorus_fruit`, `chorus_fruit_stew`, `chorus_mushroom_stew`, `vial_of_still_gaze` |
 | `assets/sails/textures/mob_effect/` | `blink.png`, `still_gaze.png` (18×18) |
 | `assets/sails/textures/entity/` | `echo_wisp.png` (32×32, recoloured from vanilla `allay.png`) |
-| `assets/sails/items/` | 14 item definitions (`minecraft:model`) |
+| `assets/sails/items/` | 15 item definitions (`minecraft:model`, including `echo_wisp_spawn_egg`) |
 | `assets/sails/blockstates/` | 8 blockstates |
 | `assets/sails/models/block/` | 14 block models (incl. stairs/slab/wall variants) |
-| `assets/sails/models/item/` | 7 item models (generated / `sails:block/voidcrystal_cluster` as parent) |
+| `assets/sails/models/item/` | 8 item models (generated / `sails:block/voidcrystal_cluster` as parent, including `echo_wisp_spawn_egg`) |
 
 The resource files alone do not register any block, item, effect or entity — they are consumed by the
 Drop 1 content module (`class-add` / `hook-inject` in `patches/client.patch` and `patches/server.patch`).
@@ -29,7 +29,9 @@ Additional Drop 1 data/resources added with the first-wave content module:
 - `data/sails/loot_table/blocks/*.json` — block loot tables (cluster drops 2–4 shards or silk-touches itself)
 - `data/sails/recipe/*.json` — crafting, stonecutting, smelting/smoking and stew recipes
 - `data/sails/recipe/brewing/*.json` — six data-driven `minecraft:brewing` recipes for `sails:blink` / `sails:long_blink` potions (splash, lingering and long variants)
-- `patches/json/drop1_*_add.json` — `json-patch` additions to vanilla pickaxe/iron-tool block tags
+- `data/sails/loot_table/entities/echo_wisp.json` — Echo Wisp drops (1–2 void shards + looting bonus)
+- `data/sails/tags/worldgen/structure/eye_of_echo_locatable.json` — `minecraft:end_city` and reserved `sails:starfall_ruins` structure locator tag
+- `patches/json/drop1_*_add.json` — `json-patch` additions to vanilla pickaxe/iron-tool block tags and End City treasure loot (`drop1_end_city_loot_add.json`)
 
 ## References
 

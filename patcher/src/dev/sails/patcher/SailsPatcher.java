@@ -16,10 +16,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Enumeration;
+import java.util.HexFormat;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -32,6 +35,7 @@ import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
 /**
@@ -116,19 +120,25 @@ public final class SailsPatcher {
             summary = new Summary(0, 0, 0, 0, 0);
         } else {
             model = loadJar(inputAbs, true);
-            boolean[] used = new boolean[ops.size()];
-            validateJarConflicts(model, ops);
-            executeStructure(model, ops, used);
-            executeData(model, ops, used);
-            executeClass(model, spec, ops, used, mappings);
-            for (int i = 0; i < ops.size(); i++) {
-                if (!used[i]) {
-                    throw new IOException("Patch target not found in jar: " + ops.get(i).describe());
+            String bundledServer = "server".equals(side) ? findBundledServerJar(model) : null;
+            if (bundledServer != null) {
+                EntryData nestedEntry = model.entries.get(bundledServer);
+                JarModel inner = loadJarBytes(nestedEntry.data, true);
+                summary = applyOperations(inner, spec, ops, mappings);
+                Path innerTemp = Files.createTempFile(outputAbs.getParent(), ".sails-inner-", ".jar");
+                byte[] patchedInner;
+                try {
+                    writeJar(innerTemp, inner);
+                    patchedInner = Files.readAllBytes(innerTemp);
+                } finally {
+                    Files.deleteIfExists(innerTemp);
                 }
+                nestedEntry.data = patchedInner;
+                updateBundledVersionList(model, bundledServer, patchedInner);
+                model.modifiedExisting.add(bundledServer);
+            } else {
+                summary = applyOperations(model, spec, ops, mappings);
             }
-            summary = new Summary(ops.size(),
-                    model.modifiedExisting.size() + model.additions.size(),
-                    model.additions.size(), model.deletedCount, model.strippedSignatures);
         }
 
         Path temp = Files.createTempFile(outputAbs.getParent(), ".sails-patcher-", ".tmp");
@@ -183,6 +193,108 @@ public final class SailsPatcher {
             }
         }
         return model;
+    }
+
+    private static JarModel loadJarBytes(byte[] bytes, boolean stripSignatures) throws IOException {
+        JarModel model = new JarModel();
+        try (ZipInputStream zin = new ZipInputStream(new ByteArrayInputStream(bytes))) {
+            ZipEntry entry;
+            while ((entry = zin.getNextEntry()) != null) {
+                String name = entry.getName();
+                if (stripSignatures && isSignatureFile(name)) {
+                    model.strippedSignatures++;
+                    continue;
+                }
+                if (model.entries.containsKey(name)) {
+                    throw new IOException("Duplicate jar entry in input: " + name);
+                }
+                byte[] data = entry.isDirectory() ? new byte[0] : zin.readAllBytes();
+                long time = entry.getTime();
+                model.entries.put(name, new EntryData(name, data, time, time >= 0,
+                        entry.isDirectory()));
+            }
+        }
+        return model;
+    }
+
+    private static Summary applyOperations(JarModel model, PatchSpec spec, List<Op> ops,
+                                           Mappings mappings) throws IOException {
+        boolean[] used = new boolean[ops.size()];
+        validateJarConflicts(model, ops);
+        executeStructure(model, ops, used);
+        executeData(model, ops, used);
+        executeClass(model, spec, ops, used, mappings);
+        for (int i = 0; i < ops.size(); i++) {
+            if (!used[i]) {
+                throw new IOException("Patch target not found in jar: " + ops.get(i).describe());
+            }
+        }
+        return new Summary(ops.size(),
+                model.modifiedExisting.size() + model.additions.size(),
+                model.additions.size(), model.deletedCount, model.strippedSignatures);
+    }
+
+    private static String findBundledServerJar(JarModel model) {
+        EntryData versions = model.entries.get("META-INF/versions.list");
+        if (versions == null) {
+            return null;
+        }
+        String text = new String(versions.data, StandardCharsets.UTF_8);
+        for (String line : text.split("\\R")) {
+            if (line.isBlank()) {
+                continue;
+            }
+            String[] parts = line.split("\t", -1);
+            if (parts.length >= 3) {
+                String path = parts[2].trim();
+                for (String candidatePath : new String[]{path, "META-INF/versions/" + path}) {
+                    EntryData candidate = model.entries.get(candidatePath);
+                    if (candidate != null && !candidate.directory && path.endsWith(".jar")) {
+                        return candidatePath;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private static void updateBundledVersionList(JarModel outer, String nestedPath,
+                                                 byte[] patchedInner) throws IOException {
+        EntryData versions = outer.entries.get("META-INF/versions.list");
+        if (versions == null) {
+            throw new IOException("Bundled server metadata META-INF/versions.list is missing");
+        }
+        String text = new String(versions.data, StandardCharsets.UTF_8);
+        String[] lines = text.split("\n", -1);
+        boolean replaced = false;
+        for (int i = 0; i < lines.length; i++) {
+            String line = lines[i];
+            boolean cr = line.endsWith("\r");
+            String body = cr ? line.substring(0, line.length() - 1) : line;
+            String[] parts = body.split("\t", -1);
+            String listedPath = parts[2].trim();
+            if (parts.length >= 3 && (listedPath.equals(nestedPath)
+                    || ("META-INF/versions/" + listedPath).equals(nestedPath))) {
+                parts[0] = sha256Hex(patchedInner);
+                lines[i] = String.join("\t", parts) + (cr ? "\r" : "");
+                replaced = true;
+                break;
+            }
+        }
+        if (!replaced) {
+            throw new IOException("Bundled server entry not listed in META-INF/versions.list: "
+                    + nestedPath);
+        }
+        versions.data = String.join("\n", lines).getBytes(StandardCharsets.UTF_8);
+        outer.modifiedExisting.add("META-INF/versions.list");
+    }
+
+    private static String sha256Hex(byte[] data) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 is unavailable", e);
+        }
     }
 
     private static void validateJarConflicts(JarModel model, List<Op> ops) throws IOException {

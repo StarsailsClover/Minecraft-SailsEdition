@@ -55,9 +55,14 @@ See [PATCH_SPEC_V3.md](PATCH_SPEC_V3.md) for the current syntax and
   `META-INF/*.SF`, `*.RSA`, `*.DSA`, `*.EC` files when it modifies a jar. An
   empty operation list copies the vanilla jar byte-for-byte with signatures
   intact.
-- **Server parity**: `patches/server.patch` has no operations in `sails.4`; the
-  patcher copies the official server jar byte-for-byte, so `mdl patchset apply
-  --server` and `mdl server launch` work without special cases.
+- **Server parity**: `patches/server.patch` mirrors the server-applicable
+  content/data/hook operations from the client patch (excluding client-only
+  assets and renderer classes). When the official server jar is a bundler with
+  a nested `META-INF/versions/<mc>/server-<mc>.jar`, the patcher extracts and
+  patches the nested jar in memory, replaces it inside the outer jar, and
+  updates the nested jar's SHA-256 in `META-INF/versions.list` so the bundler
+  extracts the patched server. Non-bundled server jars are patched directly as
+  before.
 - **Upstream tracking**: `upstream.json` pins Mojang's manifest metadata and
   official jar descriptors. `tools/sails_upstream.py` checks the manifest,
   validates all version surfaces, bootstraps new baselines, and verifies official

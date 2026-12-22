@@ -35,6 +35,15 @@ patchset support (`mdl.patchset/v1`, MDL v26.6.0-alpha.4+):
 - consumables and brewing: roasted chorus fruit, two effect stews, vial of
   Still Gaze, `sails:blink` / `sails:long_blink` potions and six data-driven
   brewing recipes (26.4.1 uses `minecraft:brewing` recipe JSON),
+- **Echo Wisp** entity (`sails:echo_wisp`) with spawn egg, loot table,
+  full-bright Allay-model renderer, orbit/startle AI and 8-health attributes,
+- **Eye of Echo** locator item and non-shattering projectile entity with
+  End-only structure lookup, void shard focus cost, 2 s cooldown, one active
+  eye per player, `sails:eye_of_echo_locatable` structure tag and 6% End City
+  treasure loot addition,
+- `SailsClient` registers client renderers during `BuiltInClientRegistries`
+  bootstrap; a `DefaultAttributes.getSupplier` hook installs the Echo Wisp
+  attribute supplier after vanilla attribute holders are bound,
 - complete **Sails Patch Spec v3** engine in `SailsPatcher`: optional
   `--mappings` ProGuard mapping resolution, `class-add`, `hook-inject`,
   `call-redirect` (same-kind redirects and static forwarding) and RFC 6902
@@ -47,9 +56,12 @@ patchset support (`mdl.patchset/v1`, MDL v26.6.0-alpha.4+):
   when Mojang metadata publishes `client_mappings`/`server_mappings`, the
   upstream helper pins, verifies in a temporary cache and passes them to the
   patcher,
-- gameplay hooks (echo wisp entity, eye of echo, starfall ruins
-  structure/worldgen) and the dedicated-server bundle patch are follow-up
-  slices.
+- **dedicated server bundle patch**: `patches/server.patch` mirrors the
+  server-applicable content/data/hook operations; the patcher extracts,
+  patches and re-inserts the nested `server-26.4.1.jar` inside Mojang's server
+  bundler and updates `META-INF/versions.list` SHA-256 metadata,
+- remaining Drop 1 slice: starfall ruins structure/worldgen/assets (waiting for
+  the in-game structure file).
 
 Versioning keeps Mojang's manifest version verbatim as `mc_version` and uses
 `<mc_version>-sails.<N>` for Sails releases; see

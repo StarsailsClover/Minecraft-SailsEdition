@@ -29,5 +29,10 @@
   "item.minecraft.tipped_arrow.effect.blink.long": "Arrow of Blink",
   "item.minecraft.tipped_arrow.effect.long_blink": "Arrow of Blink",
   "entity.sails.echo_wisp": "Echo Wisp",
-  "item.sails.echo_wisp_spawn_egg": "Echo Wisp Spawn Egg"
+  "item.sails.echo_wisp_spawn_egg": "Echo Wisp Spawn Egg",
+  "message.sails.eye_of_echo.wrong_dimension": "The Eye of Echo only responds in the End.",
+  "message.sails.eye_of_echo.no_shard": "It needs a Void Shard to focus.",
+  "message.sails.eye_of_echo.no_structure": "The Eye of Echo senses no resonance.",
+  "message.sails.eye_of_echo.already_flying": "An Eye of Echo is already seeking.",
+  "message.sails.eye_of_echo.no_focus": "The Eye of Echo cannot focus right now."
 }

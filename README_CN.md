@@ -16,11 +16,15 @@ Drop 1「末地回响」第一波基建，通过 MDL 原生 patchset 支持（`m
 - 首个玩法 hook：**静视** 通过 `call-redirect` 静态转发挂接 `Enderman.isBeingStaredBy`（`LivingEntity.isLookingAtMe` → `SailsHooks.isLookingAtMe`），拥有 `sails:still_gaze` 的玩家不会触发末影人注视激怒；
 - 食物、效果与酿造：烤紫颂果（安全随机传送）、紫颂果煲（闪现 0:45）、紫颂蘑菇炖（静视 0:30）、静视之瓶（静视 1:00，返还玻璃瓶），以及 `sails:blink` / `sails:long_blink` 药水与 6 个 26.4.1 数据驱动 `minecraft:brewing` 配方；
 - **闪现** hook：`ServerPlayer.tick()` entry 注入 `SailsBlink.tick(ServerPlayer)`，实现 4 格水平潜行+跳跃位移、黑名单路径检测、落点/区块加载检查、10 刻冷却、末影粒子音效与坠落距离清零；
+- **回响灵**实体（`sails:echo_wisp`）：刷怪蛋、实体战利品表、全亮 Allay 模型渲染器、围绕家园/虚晶簇盘旋 AI、受惊 8–16 格传送（最多 8 次尝试、1.5s 冷却、2s 逃逸）与 8 点生命属性；
+- **回响之眼**定位物品与不碎裂投掷实体：仅末地可用、消耗虚晶碎片（创造不耗）、查询 `sails:eye_of_echo_locatable` 结构标签、2s 冷却、同一玩家单枚飞行，飞行结束落回地面可拾取；
+- `SailsClient` 在 `BuiltInClientRegistries` 启动时注册客户端渲染器；`DefaultAttributes.getSupplier` hook 在属性 Holder 绑定后为回响灵安装自定义属性；虚晶灯增加 `animateTick` 末地烛粒子；End City 宝箱通过 `json-patch` 追加约 6% 的静视之瓶；
 - `SailsPatcher` 完整实现 **Sails 补丁规范 v3**：可选 `--mappings` ProGuard 映射解析、`class-add`、`hook-inject`、`call-redirect`（同族重定向与静态转发）以及确定性的 RFC 6902 `json-patch`；
 - ASM 9.10.1 已内置并以 shade 方式打进自包含的 `SailsPatcher.jar`，用户机器不需要额外运行时依赖；
 - 既有可见行为保持不变：窗口标题显示 `Minecraft Sails Edition 26.4.1`，主菜单保留原创标语 `Sails Edition!`；
 - 保留上游同步轮询、基线引导与 CI 校验；当 Mojang 元数据提供 `client_mappings` / `server_mappings` 时，上游工具会固定描述、在临时缓存中校验并传给 patcher；
-- 玩法 hook（回响灵实体、回响之眼、星陨遗迹结构与世界生成）以及 dedicated server bundle patch 为后续提交。
+- **dedicated server bundle patch**：`patches/server.patch` 同步服务端适用的内容/数据/hook 操作；patcher 会从官方服务端 bundler 中提取嵌套的 `server-26.4.1.jar`，在内存中打补丁后写回并更新 `META-INF/versions.list` 的 SHA-256；
+- 剩余 Drop 1 工作：星陨遗迹结构与世界生成（等待实机结构文件）。
 
 版本号策略：Mojang 的 manifest 版本号逐字保留为 `mc_version`，Sails 自身发行版本使用 `<mc_version>-sails.<N>`；详见 [docs/VERSIONING_CN.md](docs/VERSIONING_CN.md)。上游轮询与基线引导说明见 [docs/UPSTREAM_CN.md](docs/UPSTREAM_CN.md)。
 

@@ -29,5 +29,10 @@
   "item.minecraft.tipped_arrow.effect.blink.long": "闪现之箭",
   "item.minecraft.tipped_arrow.effect.long_blink": "闪现之箭",
   "entity.sails.echo_wisp": "回响灵",
-  "item.sails.echo_wisp_spawn_egg": "回响灵刷怪蛋"
+  "item.sails.echo_wisp_spawn_egg": "回响灵刷怪蛋",
+  "message.sails.eye_of_echo.wrong_dimension": "回响之眼只在末地有所感应。",
+  "message.sails.eye_of_echo.no_shard": "需要一颗虚晶碎片才能让它聚焦。",
+  "message.sails.eye_of_echo.no_structure": "回响之眼没有感应到任何回应。",
+  "message.sails.eye_of_echo.already_flying": "已有一枚回响之眼正在飞行。",
+  "message.sails.eye_of_echo.no_focus": "回响之眼暂时无法聚焦。"
 }

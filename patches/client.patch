@@ -122,3 +122,19 @@ resource-copy	resources/data/sails/recipe/brewing/potion_blink_from_popped_choru
 resource-copy	resources/data/sails/recipe/brewing/potion_long_blink_from_blink_redstone.json	data/sails/recipe/brewing/potion_long_blink_from_blink_redstone.json
 resource-copy	resources/data/sails/recipe/brewing/splash_potion_blink_from_gunpowder.json	data/sails/recipe/brewing/splash_potion_blink_from_gunpowder.json
 resource-copy	resources/data/sails/recipe/brewing/splash_potion_long_blink_from_gunpowder.json	data/sails/recipe/brewing/splash_potion_long_blink_from_gunpowder.json
+
+# Drop 1 wave 3: Echo Wisp, Eye of Echo, client renderers.
+class-add	content/classes/dev/sails/content/EchoWisp.class	dev/sails/content/EchoWisp.class
+class-add	content/classes/dev/sails/content/EyeOfEcho.class	dev/sails/content/EyeOfEcho.class
+class-add	content/classes/dev/sails/content/EyeOfEchoItem.class	dev/sails/content/EyeOfEchoItem.class
+class-add	content/classes/dev/sails/content/EchoWispRenderer.class	dev/sails/content/EchoWispRenderer.class
+class-add	content/classes/dev/sails/content/SailsClient.class	dev/sails/content/SailsClient.class
+hook-inject	net/minecraft/client/core/registries/BuiltInClientRegistries	bootStrap	()V	entry	dev/sails/content/SailsClient	setup	()V
+resource-copy	resources/assets/sails/items/echo_wisp_spawn_egg.json	assets/sails/items/echo_wisp_spawn_egg.json
+resource-copy	resources/assets/sails/models/item/echo_wisp_spawn_egg.json	assets/sails/models/item/echo_wisp_spawn_egg.json
+resource-copy	resources/assets/sails/textures/item/echo_wisp_spawn_egg.png	assets/sails/textures/item/echo_wisp_spawn_egg.png
+resource-copy	resources/data/sails/loot_table/entities/echo_wisp.json	data/sails/loot_table/entities/echo_wisp.json
+resource-copy	resources/data/sails/tags/worldgen/structure/eye_of_echo_locatable.json	data/sails/tags/worldgen/structure/eye_of_echo_locatable.json
+hook-inject	net/minecraft/world/entity/ai/attributes/DefaultAttributes	getSupplier	(Lnet/minecraft/world/entity/EntityType;)Lnet/minecraft/world/entity/ai/attributes/AttributeSupplier;	entry	dev/sails/content/SailsContent	onDefaultAttributesLookup	(Lnet/minecraft/world/entity/EntityType;)V
+json-patch	data/minecraft/loot_table/chests/end_city_treasure.json	patches/json/drop1_end_city_loot_add.json
+class-add	content/classes/dev/sails/content/SailsLampBlock.class	dev/sails/content/SailsLampBlock.class

@@ -1,0 +1,20 @@
+[
+  {
+    "op": "add",
+    "path": "/pools/-",
+    "value": {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:empty",
+          "weight": 94
+        },
+        {
+          "type": "minecraft:item",
+          "name": "sails:vial_of_still_gaze",
+          "weight": 6
+        }
+      ]
+    }
+  }
+]

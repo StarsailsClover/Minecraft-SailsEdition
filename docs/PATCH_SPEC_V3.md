@@ -340,5 +340,11 @@ An implementation of spec v3 must at least prove:
 - Additional injection points (for example `after-new` or exception-handler
   entries) are outside v3; adding a point or changing semantics requires a new
   spec version.
+- Server bundler transparency: when `--side server` receives Mojang's bundler
+  jar (identified by `META-INF/versions.list` plus its listed nested server
+  jar), the patcher applies `patches/server.patch` to the nested jar, replaces
+  the entry inside the outer jar, and updates the SHA-256 field in
+  `META-INF/versions.list`. The bundler then extracts and verifies the patched
+  inner server jar normally.
 
 <!-- G itH ub@ Star sa ilsC lover -->
