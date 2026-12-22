@@ -6,7 +6,7 @@ Sails Edition 是一个**补丁式分叉**的非官方 Minecraft: Java Edition �
 
 > 非官方项目，与 Mojang Studios 或 Microsoft 无关联、未获其背书。仅限非商业用途，使用需遵守 Minecraft EULA 并拥有正版游戏。
 
-## 当前状态：`26.4.1-sails.4`
+## 当前状态：`26.4.1-sails.5`
 
 补丁规范 v3 版本，通过 MDL 原生 patchset 支持（`mdl.patchset/v1`，需 MDL v26.6.0-alpha.4+）落地：
 

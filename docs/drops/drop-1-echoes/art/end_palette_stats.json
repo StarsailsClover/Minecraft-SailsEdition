@@ -1,0 +1,823 @@
+{
+ "block/end_stone": {
+  "size": [
+   16,
+   16
+  ],
+  "n": 256,
+  "meanS_all": 29.6,
+  "meanS_chrom": 29.6,
+  "meanV_chrom": 88.1,
+  "chrom_frac": 1.0,
+  "top": [
+   [
+    "#d5da94",
+    75
+   ],
+   [
+    "#eef6b4",
+    61
+   ],
+   [
+    "#dee6a4",
+    49
+   ],
+   [
+    "#cdc68b",
+    37
+   ]
+  ]
+ },
+ "block/end_stone_bricks": {
+  "size": [
+   16,
+   16
+  ],
+  "n": 256,
+  "meanS_all": 28.1,
+  "meanS_chrom": 28.1,
+  "meanV_chrom": 88.3,
+  "chrom_frac": 1.0,
+  "top": [
+   [
+    "#e8f4b2",
+    64
+   ],
+   [
+    "#dde4a5",
+    56
+   ],
+   [
+    "#d6d695",
+    36
+   ],
+   [
+    "#ecfbaf",
+    31
+   ]
+  ]
+ },
+ "block/purpur_block": {
+  "size": [
+   16,
+   16
+  ],
+  "n": 256,
+  "meanS_all": 26.3,
+  "meanS_chrom": 26.3,
+  "meanV_chrom": 66.6,
+  "chrom_frac": 1.0,
+  "top": [
+   [
+    "#b286b2",
+    51
+   ],
+   [
+    "#ac7bac",
+    47
+   ],
+   [
+    "#a472a3",
+    46
+   ],
+   [
+    "#906590",
+    45
+   ]
+  ]
+ },
+ "block/purpur_pillar_side": {
+  "size": [
+   16,
+   16
+  ],
+  "n": 256,
+  "meanS_all": 25.1,
+  "meanS_chrom": 25.1,
+  "meanV_chrom": 67.4,
+  "chrom_frac": 1.0,
+  "top": [
+   [
+    "#b286b2",
+    60
+   ],
+   [
+    "#906590",
+    44
+   ],
+   [
+    "#ba95ba",
+    38
+   ],
+   [
+    "#9d6f9c",
+    35
+   ]
+  ]
+ },
+ "block/end_rod": {
+  "size": [
+   16,
+   16
+  ],
+  "n": 58,
+  "meanS_all": 9.8,
+  "meanS_chrom": 13.0,
+  "meanV_chrom": 79.1,
+  "chrom_frac": 0.69,
+  "top": [
+   [
+    "#8a837d",
+    10
+   ],
+   [
+    "#f6e2cd",
+    8
+   ],
+   [
+    "#fff6e6",
+    8
+   ],
+   [
+    "#b2aea9",
+    8
+   ]
+  ]
+ },
+ "block/chorus_plant": {
+  "size": [
+   16,
+   16
+  ],
+  "n": 256,
+  "meanS_all": 42.5,
+  "meanS_chrom": 42.5,
+  "meanV_chrom": 36.8,
+  "chrom_frac": 1.0,
+  "top": [
+   [
+    "#5b345b",
+    66
+   ],
+   [
+    "#562e56",
+    49
+   ],
+   [
+    "#472147",
+    33
+   ],
+   [
+    "#7c5b7c",
+    31
+   ]
+  ]
+ },
+ "block/chorus_flower": {
+  "size": [
+   16,
+   16
+  ],
+  "n": 256,
+  "meanS_all": 27.8,
+  "meanS_chrom": 32.2,
+  "meanV_chrom": 52.1,
+  "chrom_frac": 0.84,
+  "top": [
+   [
+    "#5b345b",
+    52
+   ],
+   [
+    "#562e56",
+    41
+   ],
+   [
+    "#fbf3fe",
+    40
+   ],
+   [
+    "#eed6ee",
+    26
+   ]
+  ]
+ },
+ "block/chorus_flower_dead": {
+  "size": [
+   16,
+   16
+  ],
+  "n": 256,
+  "meanS_all": 42.2,
+  "meanS_chrom": 42.2,
+  "meanV_chrom": 37.9,
+  "chrom_frac": 1.0,
+  "top": [
+   [
+    "#5b345b",
+    62
+   ],
+   [
+    "#562e56",
+    47
+   ],
+   [
+    "#472147",
+    33
+   ],
+   [
+    "#7c5b7c",
+    29
+   ]
+  ]
+ },
+ "block/dragon_egg": {
+  "size": [
+   16,
+   16
+  ],
+  "n": 256,
+  "meanS_all": 29.8,
+  "meanS_chrom": 98.0,
+  "meanV_chrom": 20.0,
+  "chrom_frac": 0.07,
+  "top": [
+   [
+    "#08080c",
+    176
+   ],
+   [
+    "#101010",
+    62
+   ],
+   [
+    "#2d0133",
+    18
+   ]
+  ]
+ },
+ "block/obsidian": {
+  "size": [
+   16,
+   16
+  ],
+  "n": 256,
+  "meanS_all": 71.4,
+  "meanS_chrom": 51.8,
+  "meanV_chrom": 27.3,
+  "chrom_frac": 0.2,
+  "top": [
+   [
+    "#06030b",
+    75
+   ],
+   [
+    "#100c1c",
+    66
+   ],
+   [
+    "#000001",
+    64
+   ],
+   [
+    "#271e3d",
+    32
+   ]
+  ]
+ },
+ "block/crying_obsidian": {
+  "size": [
+   16,
+   16
+  ],
+  "n": 256,
+  "meanS_all": 76.8,
+  "meanS_chrom": 78.5,
+  "meanV_chrom": 47.2,
+  "chrom_frac": 0.44,
+  "top": [
+   [
+    "#06030b",
+    52
+   ],
+   [
+    "#100c1c",
+    49
+   ],
+   [
+    "#000001",
+    43
+   ],
+   [
+    "#2b0178",
+    29
+   ]
+  ]
+ },
+ "block/bedrock": {
+  "size": [
+   16,
+   16
+  ],
+  "n": 256,
+  "meanS_all": 0.0,
+  "meanS_chrom": 0,
+  "meanV_chrom": 33.4,
+  "chrom_frac": 0.0,
+  "top": [
+   [
+    "#333333",
+    88
+   ],
+   [
+    "#575757",
+    59
+   ],
+   [
+    "#979797",
+    49
+   ],
+   [
+    "#636363",
+    42
+   ]
+  ]
+ },
+ "block/end_portal_frame_top": {
+  "size": [
+   16,
+   16
+  ],
+  "n": 256,
+  "meanS_all": 44.2,
+  "meanS_chrom": 38.7,
+  "meanV_chrom": 53.8,
+  "chrom_frac": 0.86,
+  "top": [
+   [
+    "#427367",
+    84
+   ],
+   [
+    "#2f584e",
+    39
+   ],
+   [
+    "#061914",
+    25
+   ],
+   [
+    "#24433b",
+    21
+   ]
+  ]
+ },
+ "block/end_portal_frame_side": {
+  "size": [
+   16,
+   16
+  ],
+  "n": 208,
+  "meanS_all": 39.3,
+  "meanS_chrom": 39.3,
+  "meanV_chrom": 65.8,
+  "chrom_frac": 1.0,
+  "top": [
+   [
+    "#d5da94",
+    33
+   ],
+   [
+    "#132e37",
+    30
+   ],
+   [
+    "#dee6a4",
+    23
+   ],
+   [
+    "#427367",
+    20
+   ]
+  ]
+ },
+ "item/ender_eye": {
+  "size": [
+   16,
+   16
+  ],
+  "n": 121,
+  "meanS_all": 51.7,
+  "meanS_chrom": 51.7,
+  "meanV_chrom": 47.6,
+  "chrom_frac": 1.0,
+  "top": [
+   [
+    "#1e4835",
+    21
+   ],
+   [
+    "#316364",
+    19
+   ],
+   [
+    "#659b7d",
+    19
+   ],
+   [
+    "#102c31",
+    15
+   ]
+  ]
+ },
+ "item/ender_pearl": {
+  "size": [
+   16,
+   16
+  ],
+  "n": 121,
+  "meanS_all": 81.9,
+  "meanS_chrom": 81.9,
+  "meanV_chrom": 34.7,
+  "chrom_frac": 1.0,
+  "top": [
+   [
+    "#032620",
+    30
+   ],
+   [
+    "#0b4d42",
+    18
+   ],
+   [
+    "#105e51",
+    17
+   ],
+   [
+    "#349988",
+    12
+   ]
+  ]
+ },
+ "item/chorus_fruit": {
+  "size": [
+   16,
+   16
+  ],
+  "n": 110,
+  "meanS_all": 31.5,
+  "meanS_chrom": 33.7,
+  "meanV_chrom": 46.0,
+  "chrom_frac": 0.93,
+  "top": [
+   [
+    "#654864",
+    27
+   ],
+   [
+    "#8e678d",
+    17
+   ],
+   [
+    "#785978",
+    15
+   ],
+   [
+    "#3a143a",
+    14
+   ]
+  ]
+ },
+ "item/popped_chorus_fruit": {
+  "size": [
+   16,
+   16
+  ],
+  "n": 146,
+  "meanS_all": 34.9,
+  "meanS_chrom": 34.9,
+  "meanV_chrom": 47.9,
+  "chrom_frac": 1.0,
+  "top": [
+   [
+    "#643c64",
+    38
+   ],
+   [
+    "#8f648f",
+    35
+   ],
+   [
+    "#774d77",
+    34
+   ],
+   [
+    "#a47ca4",
+    21
+   ]
+  ]
+ },
+ "item/elytra": {
+  "size": [
+   16,
+   16
+  ],
+  "n": 122,
+  "meanS_all": 5.3,
+  "meanS_chrom": 19.0,
+  "meanV_chrom": 60.0,
+  "chrom_frac": 0.28,
+  "top": [
+   [
+    "#4b4b4b",
+    29
+   ],
+   [
+    "#353535",
+    28
+   ],
+   [
+    "#7f7f98",
+    16
+   ],
+   [
+    "#737373",
+    14
+   ]
+  ]
+ },
+ "item/end_crystal": {
+  "size": [
+   16,
+   16
+  ],
+  "n": 144,
+  "meanS_all": 35.9,
+  "meanS_chrom": 42.3,
+  "meanV_chrom": 77.0,
+  "chrom_frac": 0.84,
+  "top": [
+   [
+    "#be95d4",
+    27
+   ],
+   [
+    "#954dbb",
+    25
+   ],
+   [
+    "#f9fdfe",
+    23
+   ],
+   [
+    "#b3d8dd",
+    17
+   ]
+  ]
+ },
+ "item/shulker_shell": {
+  "size": [
+   16,
+   16
+  ],
+  "n": 132,
+  "meanS_all": 38.4,
+  "meanS_chrom": 38.4,
+  "meanV_chrom": 46.4,
+  "chrom_frac": 1.0,
+  "top": [
+   [
+    "#523460",
+    29
+   ],
+   [
+    "#976997",
+    28
+   ],
+   [
+    "#6c486b",
+    25
+   ],
+   [
+    "#432650",
+    24
+   ]
+  ]
+ },
+ "entity/enderman": {
+  "size": [
+   64,
+   32
+  ],
+  "n": 1058,
+  "meanS_all": 0.0,
+  "meanS_chrom": 0,
+  "meanV_chrom": 5.9,
+  "chrom_frac": 0.0,
+  "top": [
+   [
+    "#161616",
+    660
+   ],
+   [
+    "#000000",
+    392
+   ],
+   [
+    "#ffffff",
+    6
+   ]
+  ]
+ },
+ "entity/enderman_eyes": {
+  "size": [
+   64,
+   32
+  ],
+  "n": 6,
+  "meanS_all": 67.7,
+  "meanS_chrom": 67.7,
+  "meanV_chrom": 98.0,
+  "chrom_frac": 1.0,
+  "top": [
+   [
+    "#e079fa",
+    4
+   ],
+   [
+    "#cc00fa",
+    2
+   ]
+  ]
+ },
+ "entity/dragon": {
+  "size": [
+   256,
+   256
+  ],
+  "n": 25650,
+  "meanS_all": 0.2,
+  "meanS_chrom": 74.1,
+  "meanV_chrom": 95.8,
+  "chrom_frac": 0.0,
+  "top": [
+   [
+    "#1c1c1c",
+    6066
+   ],
+   [
+    "#1a1a1a",
+    5006
+   ],
+   [
+    "#161616",
+    2529
+   ],
+   [
+    "#171717",
+    1990
+   ]
+  ]
+ },
+ "entity/dragon_eyes": {
+  "size": [
+   256,
+   256
+  ],
+  "n": 86,
+  "meanS_all": 74.1,
+  "meanS_chrom": 74.1,
+  "meanV_chrom": 95.8,
+  "chrom_frac": 1.0,
+  "top": [
+   [
+    "#e079fa",
+    46
+   ],
+   [
+    "#cc00fa",
+    32
+   ],
+   [
+    "#9600bc",
+    8
+   ]
+  ]
+ },
+ "entity/shulker": {
+  "size": [
+   64,
+   64
+  ],
+  "n": 1812,
+  "meanS_all": 30.2,
+  "meanS_chrom": 30.3,
+  "meanV_chrom": 57.4,
+  "chrom_frac": 1.0,
+  "top": [
+   [
+    "#976997",
+    163
+   ],
+   [
+    "#875e87",
+    143
+   ],
+   [
+    "#976797",
+    116
+   ],
+   [
+    "#875f87",
+    100
+   ]
+  ]
+ },
+ "entity/endermite": {
+  "size": [
+   64,
+   32
+  ],
+  "n": 240,
+  "meanS_all": 45.1,
+  "meanS_chrom": 45.1,
+  "meanV_chrom": 29.8,
+  "chrom_frac": 0.97,
+  "top": [
+   [
+    "#3c2b4e",
+    15
+   ],
+   [
+    "#443058",
+    13
+   ],
+   [
+    "#46325b",
+    13
+   ],
+   [
+    "#422f56",
+    10
+   ]
+  ]
+ },
+ "entity/end_crystal": {
+  "size": [
+   128,
+   64
+  ],
+  "n": 3972,
+  "meanS_all": 26.8,
+  "meanS_chrom": 45.1,
+  "meanV_chrom": 93.6,
+  "chrom_frac": 0.6,
+  "top": [
+   [
+    "#575757",
+    553
+   ],
+   [
+    "#333333",
+    438
+   ],
+   [
+    "#e381ff",
+    430
+   ],
+   [
+    "#d877ff",
+    347
+   ]
+  ]
+ },
+ "environment/end_sky": {
+  "size": [
+   128,
+   128
+  ],
+  "n": 16384,
+  "meanS_all": 44.4,
+  "meanS_chrom": 44.4,
+  "meanV_chrom": 61.1,
+  "chrom_frac": 1.0,
+  "top": [
+   [
+    "#7656a5",
+    4041
+   ],
+   [
+    "#7858a7",
+    376
+   ],
+   [
+    "#6f519a",
+    369
+   ],
+   [
+    "#6b4e95",
+    349
+   ]
+  ]
+ }
+}

@@ -2,10 +2,72 @@
 # Format: <operation><TAB><argument>...  (paths are jar-internal entry names)
 spec-version	3
 mc-version	26.4.1
-patchset-version	26.4.1-sails.4
+patchset-version	26.4.1-sails.5
 # Show "Minecraft Sails Edition <version>" in the game window title.
 # Patches the title literal in Minecraft.createTitle(); the rest of the title
 # (version name and current server/singleplayer suffix) is still built by the game.
 class-string-replace	net/minecraft/client/Minecraft.class	Minecraft	Minecraft Sails Edition
 # Add an original Sails Edition splash line to the main menu rotation (idempotent).
 resource-ensure-line	assets/minecraft/texts/splashes.txt	Sails Edition!
+
+# Drop 1 "Echoes of the Void" art drop v0.4 (Stardust Night Purple palette).
+# Source of truth: resources/assets/sails/<path> -> jar entry assets/sails/<path>.
+# 14 textures (5 block, 6 item, 2 mob_effect, 1 entity) + 43 JSON resources
+# (14 item definitions, 8 blockstates, 14 block models, 7 item models).
+resource-copy	resources/assets/sails/blockstates/chiseled_voidcrystal_bricks.json	assets/sails/blockstates/chiseled_voidcrystal_bricks.json
+resource-copy	resources/assets/sails/blockstates/voidcrystal_block.json	assets/sails/blockstates/voidcrystal_block.json
+resource-copy	resources/assets/sails/blockstates/voidcrystal_brick_slab.json	assets/sails/blockstates/voidcrystal_brick_slab.json
+resource-copy	resources/assets/sails/blockstates/voidcrystal_brick_stairs.json	assets/sails/blockstates/voidcrystal_brick_stairs.json
+resource-copy	resources/assets/sails/blockstates/voidcrystal_brick_wall.json	assets/sails/blockstates/voidcrystal_brick_wall.json
+resource-copy	resources/assets/sails/blockstates/voidcrystal_bricks.json	assets/sails/blockstates/voidcrystal_bricks.json
+resource-copy	resources/assets/sails/blockstates/voidcrystal_cluster.json	assets/sails/blockstates/voidcrystal_cluster.json
+resource-copy	resources/assets/sails/blockstates/voidcrystal_lamp.json	assets/sails/blockstates/voidcrystal_lamp.json
+resource-copy	resources/assets/sails/items/chiseled_voidcrystal_bricks.json	assets/sails/items/chiseled_voidcrystal_bricks.json
+resource-copy	resources/assets/sails/items/chorus_fruit_stew.json	assets/sails/items/chorus_fruit_stew.json
+resource-copy	resources/assets/sails/items/chorus_mushroom_stew.json	assets/sails/items/chorus_mushroom_stew.json
+resource-copy	resources/assets/sails/items/eye_of_echo.json	assets/sails/items/eye_of_echo.json
+resource-copy	resources/assets/sails/items/roasted_chorus_fruit.json	assets/sails/items/roasted_chorus_fruit.json
+resource-copy	resources/assets/sails/items/vial_of_still_gaze.json	assets/sails/items/vial_of_still_gaze.json
+resource-copy	resources/assets/sails/items/void_shard.json	assets/sails/items/void_shard.json
+resource-copy	resources/assets/sails/items/voidcrystal_block.json	assets/sails/items/voidcrystal_block.json
+resource-copy	resources/assets/sails/items/voidcrystal_brick_slab.json	assets/sails/items/voidcrystal_brick_slab.json
+resource-copy	resources/assets/sails/items/voidcrystal_brick_stairs.json	assets/sails/items/voidcrystal_brick_stairs.json
+resource-copy	resources/assets/sails/items/voidcrystal_brick_wall.json	assets/sails/items/voidcrystal_brick_wall.json
+resource-copy	resources/assets/sails/items/voidcrystal_bricks.json	assets/sails/items/voidcrystal_bricks.json
+resource-copy	resources/assets/sails/items/voidcrystal_cluster.json	assets/sails/items/voidcrystal_cluster.json
+resource-copy	resources/assets/sails/items/voidcrystal_lamp.json	assets/sails/items/voidcrystal_lamp.json
+resource-copy	resources/assets/sails/models/block/chiseled_voidcrystal_bricks.json	assets/sails/models/block/chiseled_voidcrystal_bricks.json
+resource-copy	resources/assets/sails/models/block/voidcrystal_block.json	assets/sails/models/block/voidcrystal_block.json
+resource-copy	resources/assets/sails/models/block/voidcrystal_brick_slab.json	assets/sails/models/block/voidcrystal_brick_slab.json
+resource-copy	resources/assets/sails/models/block/voidcrystal_brick_slab_top.json	assets/sails/models/block/voidcrystal_brick_slab_top.json
+resource-copy	resources/assets/sails/models/block/voidcrystal_brick_stairs.json	assets/sails/models/block/voidcrystal_brick_stairs.json
+resource-copy	resources/assets/sails/models/block/voidcrystal_brick_stairs_inner.json	assets/sails/models/block/voidcrystal_brick_stairs_inner.json
+resource-copy	resources/assets/sails/models/block/voidcrystal_brick_stairs_outer.json	assets/sails/models/block/voidcrystal_brick_stairs_outer.json
+resource-copy	resources/assets/sails/models/block/voidcrystal_brick_wall_inventory.json	assets/sails/models/block/voidcrystal_brick_wall_inventory.json
+resource-copy	resources/assets/sails/models/block/voidcrystal_brick_wall_post.json	assets/sails/models/block/voidcrystal_brick_wall_post.json
+resource-copy	resources/assets/sails/models/block/voidcrystal_brick_wall_side.json	assets/sails/models/block/voidcrystal_brick_wall_side.json
+resource-copy	resources/assets/sails/models/block/voidcrystal_brick_wall_side_tall.json	assets/sails/models/block/voidcrystal_brick_wall_side_tall.json
+resource-copy	resources/assets/sails/models/block/voidcrystal_bricks.json	assets/sails/models/block/voidcrystal_bricks.json
+resource-copy	resources/assets/sails/models/block/voidcrystal_cluster.json	assets/sails/models/block/voidcrystal_cluster.json
+resource-copy	resources/assets/sails/models/block/voidcrystal_lamp.json	assets/sails/models/block/voidcrystal_lamp.json
+resource-copy	resources/assets/sails/models/item/chorus_fruit_stew.json	assets/sails/models/item/chorus_fruit_stew.json
+resource-copy	resources/assets/sails/models/item/chorus_mushroom_stew.json	assets/sails/models/item/chorus_mushroom_stew.json
+resource-copy	resources/assets/sails/models/item/eye_of_echo.json	assets/sails/models/item/eye_of_echo.json
+resource-copy	resources/assets/sails/models/item/roasted_chorus_fruit.json	assets/sails/models/item/roasted_chorus_fruit.json
+resource-copy	resources/assets/sails/models/item/vial_of_still_gaze.json	assets/sails/models/item/vial_of_still_gaze.json
+resource-copy	resources/assets/sails/models/item/void_shard.json	assets/sails/models/item/void_shard.json
+resource-copy	resources/assets/sails/models/item/voidcrystal_cluster.json	assets/sails/models/item/voidcrystal_cluster.json
+resource-copy	resources/assets/sails/textures/block/chiseled_voidcrystal_bricks.png	assets/sails/textures/block/chiseled_voidcrystal_bricks.png
+resource-copy	resources/assets/sails/textures/block/voidcrystal_block.png	assets/sails/textures/block/voidcrystal_block.png
+resource-copy	resources/assets/sails/textures/block/voidcrystal_bricks.png	assets/sails/textures/block/voidcrystal_bricks.png
+resource-copy	resources/assets/sails/textures/block/voidcrystal_cluster.png	assets/sails/textures/block/voidcrystal_cluster.png
+resource-copy	resources/assets/sails/textures/block/voidcrystal_lamp.png	assets/sails/textures/block/voidcrystal_lamp.png
+resource-copy	resources/assets/sails/textures/entity/echo_wisp.png	assets/sails/textures/entity/echo_wisp.png
+resource-copy	resources/assets/sails/textures/item/chorus_fruit_stew.png	assets/sails/textures/item/chorus_fruit_stew.png
+resource-copy	resources/assets/sails/textures/item/chorus_mushroom_stew.png	assets/sails/textures/item/chorus_mushroom_stew.png
+resource-copy	resources/assets/sails/textures/item/eye_of_echo.png	assets/sails/textures/item/eye_of_echo.png
+resource-copy	resources/assets/sails/textures/item/roasted_chorus_fruit.png	assets/sails/textures/item/roasted_chorus_fruit.png
+resource-copy	resources/assets/sails/textures/item/vial_of_still_gaze.png	assets/sails/textures/item/vial_of_still_gaze.png
+resource-copy	resources/assets/sails/textures/item/void_shard.png	assets/sails/textures/item/void_shard.png
+resource-copy	resources/assets/sails/textures/mob_effect/blink.png	assets/sails/textures/mob_effect/blink.png
+resource-copy	resources/assets/sails/textures/mob_effect/still_gaze.png	assets/sails/textures/mob_effect/still_gaze.png

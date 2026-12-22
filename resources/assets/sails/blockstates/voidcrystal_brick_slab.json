@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "sails:block/voidcrystal_brick_slab"
+    },
+    "type=double": {
+      "model": "sails:block/voidcrystal_bricks"
+    },
+    "type=top": {
+      "model": "sails:block/voidcrystal_brick_slab_top"
+    }
+  }
+}

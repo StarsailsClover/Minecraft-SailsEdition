@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "sails:block/voidcrystal_cluster",
+      "x": 180
+    },
+    "facing=east": {
+      "model": "sails:block/voidcrystal_cluster",
+      "x": 90,
+      "y": 90
+    },
+    "facing=north": {
+      "model": "sails:block/voidcrystal_cluster",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "sails:block/voidcrystal_cluster",
+      "x": 90,
+      "y": 180
+    },
+    "facing=up": {
+      "model": "sails:block/voidcrystal_cluster"
+    },
+    "facing=west": {
+      "model": "sails:block/voidcrystal_cluster",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

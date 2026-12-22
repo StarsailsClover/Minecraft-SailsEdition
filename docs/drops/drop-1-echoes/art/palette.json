@@ -1,0 +1,32 @@
+{
+  "_readme": "MCSE Drop 1 色板（v0.4 星尘夜紫 B 案）。生成脚本 scripts/gen_textures.py 只从这里取虚晶紫阶 RAMP；改色只改本文件并重跑。",
+  "voidcrystal": {
+    "v0": "#0c0912",
+    "v1": "#140f1c",
+    "v2": "#20192b",
+    "v3": "#2e233d",
+    "v4": "#413257",
+    "v5": "#5b4575",
+    "v6": "#795c96",
+    "v7": "#9c7bb8",
+    "v8": "#bfa1d4",
+    "v9": "#e4d1ed",
+    "v10": "#fbf2fc"
+  },
+  "accents": {
+    "pink_glint": "#f6d9f0",
+    "echo_cyan": "#9fe8ff",
+    "roast_0": "#2e1810",
+    "roast_1": "#4a2a16",
+    "roast_2": "#6b3f20",
+    "roast_3": "#8f5a2d",
+    "roast_4": "#b98044",
+    "roast_5": "#e0ae68",
+    "roast_6": "#ffe2a8"
+  },
+  "tints": {
+    "potion_blink": "#795c96",
+    "spawn_egg_base": "#2e233d",
+    "spawn_egg_spots": "#bfa1d4"
+  }
+}

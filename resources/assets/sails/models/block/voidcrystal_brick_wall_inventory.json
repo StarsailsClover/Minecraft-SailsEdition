@@ -1,0 +1,6 @@
+{
+  "textures": {
+    "wall": "sails:block/voidcrystal_bricks"
+  },
+  "parent": "minecraft:block/wall_inventory"
+}

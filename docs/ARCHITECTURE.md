@@ -9,7 +9,7 @@ official 26.4.1 client.jar (downloaded by MDL from Mojang's manifest)
         │
         ▼
 SailsPatcher  --input {input} --output {output} --side client
-              --mc-version 26.4.1 --patchset-version 26.4.1-sails.4
+              --mc-version 26.4.1 --patchset-version 26.4.1-sails.5
               --patchset-dir {patchset_dir} [--mappings <local-mappings>]
         │  reads patches/client.patch (Sails Patch Spec v3)
         │  - validates spec-version/mc-version/patchset-version headers

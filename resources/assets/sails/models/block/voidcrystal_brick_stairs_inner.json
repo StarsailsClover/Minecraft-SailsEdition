@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "sails:block/voidcrystal_bricks",
+    "side": "sails:block/voidcrystal_bricks",
+    "top": "sails:block/voidcrystal_bricks"
+  }
+}

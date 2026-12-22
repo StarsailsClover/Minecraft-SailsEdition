@@ -4,6 +4,25 @@ All notable changes to Minecraft Sails Edition are documented in this file.
 
 <!-- GitHub@ Starsai lsClover -->
 
+## [26.4.1-sails.5] - 2026-12-22
+
+### Added
+
+- **Drop 1 "Echoes of the Void" art drop v0.4** (palette B "星尘夜紫" / Stardust Night Purple):
+  - 14 original textures: 5 block (`voidcrystal_block`, `voidcrystal_bricks`,
+    `chiseled_voidcrystal_bricks`, `voidcrystal_lamp`, `voidcrystal_cluster`),
+    6 item (`void_shard`, `eye_of_echo`, `roasted_chorus_fruit`,
+    `chorus_fruit_stew`, `chorus_mushroom_stew`, `vial_of_still_gaze`),
+    2 mob effect icons (`blink`, `still_gaze`) and the echo wisp entity texture
+    (`echo_wisp.png`, recolored from vanilla `allay.png` with identical UV and
+    alpha mask; Blockbench 5.2.4 preview verified on the de-compiled `AllayModel` rig).
+  - 43 resource JSON files: 14 item definitions, 8 blockstates,
+    14 block models and 7 item models.
+  - Resources live under `resources/assets/sails/` and are injected into the
+    client jar through `resource-copy` entries in `patches/client.patch`.
+  - Art specification, palette and End palette research under
+    `docs/drops/drop-1-echoes/art/`.
+
 ## [26.4.1-sails.4] - 2026-12-21
 
 ### Added
