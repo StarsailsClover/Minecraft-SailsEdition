@@ -18,9 +18,16 @@
   "mob_effect.sails.still_gaze": "静视",
   "item.minecraft.potion.effect.blink": "闪现药水",
   "item.minecraft.potion.effect.blink.long": "长效闪现药水",
+  "item.minecraft.potion.effect.long_blink": "长效闪现药水",
   "item.minecraft.splash_potion.effect.blink": "喷溅闪现药水",
+  "item.minecraft.splash_potion.effect.blink.long": "喷溅闪现药水",
+  "item.minecraft.splash_potion.effect.long_blink": "喷溅闪现药水",
   "item.minecraft.lingering_potion.effect.blink": "滞留闪现药水",
+  "item.minecraft.lingering_potion.effect.blink.long": "滞留闪现药水",
+  "item.minecraft.lingering_potion.effect.long_blink": "滞留闪现药水",
   "item.minecraft.tipped_arrow.effect.blink": "闪现之箭",
+  "item.minecraft.tipped_arrow.effect.blink.long": "闪现之箭",
+  "item.minecraft.tipped_arrow.effect.long_blink": "闪现之箭",
   "entity.sails.echo_wisp": "回响灵",
   "item.sails.echo_wisp_spawn_egg": "回响灵刷怪蛋"
 }

@@ -14,11 +14,13 @@ Drop 1「末地回响」第一波基建，通过 MDL 原生 patchset 支持（`m
 - **原创 `content/` 模块**：按 26.4.1（JDK 25）编译，注册 8 个虚晶方块及其 BlockItem、6 个独立物品、`sails:blink` / `sails:still_gaze` 状态效果、`sails:blink` 药水与 `sails:main` 创造标签页（在 BuiltInRegistries freeze 之前注入）；
 - 数据包资源：方块战利品表、合成/切石/熔炼配方、自定义方块标签、通过 `json-patch` 追加的 `minecraft:mineable/pickaxe` / `minecraft:needs_iron_tool`，以及 `en_us` / `zh_cn` 语言条目；
 - 首个玩法 hook：**静视** 通过 `call-redirect` 静态转发挂接 `Enderman.isBeingStaredBy`（`LivingEntity.isLookingAtMe` → `SailsHooks.isLookingAtMe`），拥有 `sails:still_gaze` 的玩家不会触发末影人注视激怒；
+- 食物、效果与酿造：烤紫颂果（安全随机传送）、紫颂果煲（闪现 0:45）、紫颂蘑菇炖（静视 0:30）、静视之瓶（静视 1:00，返还玻璃瓶），以及 `sails:blink` / `sails:long_blink` 药水与 6 个 26.4.1 数据驱动 `minecraft:brewing` 配方；
+- **闪现** hook：`ServerPlayer.tick()` entry 注入 `SailsBlink.tick(ServerPlayer)`，实现 4 格水平潜行+跳跃位移、黑名单路径检测、落点/区块加载检查、10 刻冷却、末影粒子音效与坠落距离清零；
 - `SailsPatcher` 完整实现 **Sails 补丁规范 v3**：可选 `--mappings` ProGuard 映射解析、`class-add`、`hook-inject`、`call-redirect`（同族重定向与静态转发）以及确定性的 RFC 6902 `json-patch`；
 - ASM 9.10.1 已内置并以 shade 方式打进自包含的 `SailsPatcher.jar`，用户机器不需要额外运行时依赖；
 - 既有可见行为保持不变：窗口标题显示 `Minecraft Sails Edition 26.4.1`，主菜单保留原创标语 `Sails Edition!`；
 - 保留上游同步轮询、基线引导与 CI 校验；当 Mojang 元数据提供 `client_mappings` / `server_mappings` 时，上游工具会固定描述、在临时缓存中校验并传给 patcher；
-- 玩法 hook（闪现 tick、回响灵实体、回响之眼、星陨遗迹结构与世界生成）以及 dedicated server bundle patch 为后续提交。
+- 玩法 hook（回响灵实体、回响之眼、星陨遗迹结构与世界生成）以及 dedicated server bundle patch 为后续提交。
 
 版本号策略：Mojang 的 manifest 版本号逐字保留为 `mc_version`，Sails 自身发行版本使用 `<mc_version>-sails.<N>`；详见 [docs/VERSIONING_CN.md](docs/VERSIONING_CN.md)。上游轮询与基线引导说明见 [docs/UPSTREAM_CN.md](docs/UPSTREAM_CN.md)。
 

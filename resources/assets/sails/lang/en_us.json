@@ -18,9 +18,16 @@
   "mob_effect.sails.still_gaze": "Still Gaze",
   "item.minecraft.potion.effect.blink": "Potion of Blink",
   "item.minecraft.potion.effect.blink.long": "Long Potion of Blink",
+  "item.minecraft.potion.effect.long_blink": "Long Potion of Blink",
   "item.minecraft.splash_potion.effect.blink": "Splash Potion of Blink",
+  "item.minecraft.splash_potion.effect.blink.long": "Splash Potion of Blink",
+  "item.minecraft.splash_potion.effect.long_blink": "Splash Potion of Blink",
   "item.minecraft.lingering_potion.effect.blink": "Lingering Potion of Blink",
+  "item.minecraft.lingering_potion.effect.blink.long": "Lingering Potion of Blink",
+  "item.minecraft.lingering_potion.effect.long_blink": "Lingering Potion of Blink",
   "item.minecraft.tipped_arrow.effect.blink": "Arrow of Blink",
+  "item.minecraft.tipped_arrow.effect.blink.long": "Arrow of Blink",
+  "item.minecraft.tipped_arrow.effect.long_blink": "Arrow of Blink",
   "entity.sails.echo_wisp": "Echo Wisp",
   "item.sails.echo_wisp_spawn_egg": "Echo Wisp Spawn Egg"
 }

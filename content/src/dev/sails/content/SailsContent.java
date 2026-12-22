@@ -10,11 +10,16 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.Potion;
+import net.minecraft.world.item.component.Consumables;
+import net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect;
+import net.minecraft.world.item.consume_effects.TeleportRandomlyConsumeEffect;
 import net.minecraft.world.level.block.AmethystClusterBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SlabBlock;
@@ -58,9 +63,11 @@ public final class SailsContent {
     public static Item VIAL_OF_STILL_GAZE;
 
     public static MobEffect BLINK;
+    public static Holder<MobEffect> BLINK_HOLDER;
     public static MobEffect STILL_GAZE;
     public static Holder<MobEffect> STILL_GAZE_HOLDER;
     public static Potion BLINK_POTION;
+    public static Potion LONG_BLINK_POTION;
 
     private SailsContent() {
     }
@@ -138,6 +145,28 @@ public final class SailsContent {
         }
     }
 
+    private static FoodProperties food(int nutrition, float saturationModifier, boolean alwaysEdible) {
+        FoodProperties.Builder builder = new FoodProperties.Builder()
+                .nutrition(nutrition)
+                .saturationModifier(saturationModifier);
+        if (alwaysEdible) {
+            builder.alwaysEdible();
+        }
+        return builder.build();
+    }
+
+    private static net.minecraft.world.item.component.Consumable effectFood(Holder<MobEffect> effect, int durationTicks) {
+        return Consumables.defaultFood()
+                .onConsume(new ApplyStatusEffectsConsumeEffect(new MobEffectInstance(effect, durationTicks)))
+                .build();
+    }
+
+    private static net.minecraft.world.item.component.Consumable effectDrink(Holder<MobEffect> effect, int durationTicks) {
+        return Consumables.defaultDrink()
+                .onConsume(new ApplyStatusEffectsConsumeEffect(new MobEffectInstance(effect, durationTicks)))
+                .build();
+    }
+
     public static void bootstrap(net.minecraft.core.registries.BuiltinRegistryBuilder ignored) {
         if (bootstrapped) {
             return;
@@ -195,23 +224,36 @@ public final class SailsContent {
 
         VOID_SHARD = registerItem("void_shard", new Item.Properties());
         EYE_OF_ECHO = registerItem("eye_of_echo", new Item.Properties().stacksTo(1));
-        ROASTED_CHORUS_FRUIT = registerItem("roasted_chorus_fruit", new Item.Properties());
-        CHORUS_FRUIT_STEW = registerItem("chorus_fruit_stew", new Item.Properties()
-                .stacksTo(1).craftRemainder(net.minecraft.world.item.Items.BOWL));
-        CHORUS_MUSHROOM_STEW = registerItem("chorus_mushroom_stew", new Item.Properties()
-                .stacksTo(1).craftRemainder(net.minecraft.world.item.Items.BOWL));
-        VIAL_OF_STILL_GAZE = registerItem("vial_of_still_gaze", new Item.Properties()
-                .stacksTo(1).craftRemainder(net.minecraft.world.item.Items.GLASS_BOTTLE));
 
         BLINK = Registry.register(BuiltInRegistries.MOB_EFFECT, effectKey("blink"),
                 new SailsMobEffect(MobEffectCategory.BENEFICIAL, 0x795c96));
+        BLINK_HOLDER = BuiltInRegistries.MOB_EFFECT.wrapAsHolder(BLINK);
         STILL_GAZE = Registry.register(BuiltInRegistries.MOB_EFFECT, effectKey("still_gaze"),
                 new SailsMobEffect(MobEffectCategory.BENEFICIAL, 0xbfa1d4));
         STILL_GAZE_HOLDER = BuiltInRegistries.MOB_EFFECT.wrapAsHolder(STILL_GAZE);
 
-        Holder<MobEffect> blinkHolder = BuiltInRegistries.MOB_EFFECT.wrapAsHolder(BLINK);
         BLINK_POTION = Registry.register(BuiltInRegistries.POTION, potionKey("blink"),
-                new Potion("blink", new MobEffectInstance(blinkHolder, 3600)));
+                new Potion("blink", new MobEffectInstance(BLINK_HOLDER, 3600)));
+        LONG_BLINK_POTION = Registry.register(BuiltInRegistries.POTION, potionKey("long_blink"),
+                new Potion("long_blink", new MobEffectInstance(BLINK_HOLDER, 9600)));
+
+        ROASTED_CHORUS_FRUIT = registerItem("roasted_chorus_fruit", new Item.Properties()
+                .food(food(6, 0.4F, true),
+                        Consumables.defaultFood()
+                                .onConsume(new TeleportRandomlyConsumeEffect(30.0F, true))
+                                .build()));
+        CHORUS_FRUIT_STEW = registerItem("chorus_fruit_stew", new Item.Properties()
+                .stacksTo(1)
+                .usingConvertsTo(Items.BOWL)
+                .food(food(8, 0.6F, true), effectFood(BLINK_HOLDER, 900)));
+        CHORUS_MUSHROOM_STEW = registerItem("chorus_mushroom_stew", new Item.Properties()
+                .stacksTo(1)
+                .usingConvertsTo(Items.BOWL)
+                .food(food(6, 0.6F, true), effectFood(STILL_GAZE_HOLDER, 600)));
+        VIAL_OF_STILL_GAZE = registerItem("vial_of_still_gaze", new Item.Properties()
+                .stacksTo(1)
+                .usingConvertsTo(Items.GLASS_BOTTLE)
+                .food(food(0, 0.0F, true), effectDrink(STILL_GAZE_HOLDER, 1200)));
 
         CreativeModeTab tab = CreativeModeTab.builder(CreativeModeTab.Row.BOTTOM, 7)
                 .title(Component.translatable("itemGroup.sails.main"))

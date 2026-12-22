@@ -28,6 +28,7 @@ Additional Drop 1 data/resources added with the first-wave content module:
 - `data/sails/tags/block/blink_blacklist.json` — blink blacklist blocks
 - `data/sails/loot_table/blocks/*.json` — block loot tables (cluster drops 2–4 shards or silk-touches itself)
 - `data/sails/recipe/*.json` — crafting, stonecutting, smelting/smoking and stew recipes
+- `data/sails/recipe/brewing/*.json` — six data-driven `minecraft:brewing` recipes for `sails:blink` / `sails:long_blink` potions (splash, lingering and long variants)
 - `patches/json/drop1_*_add.json` — `json-patch` additions to vanilla pickaxe/iron-tool block tags
 
 ## References

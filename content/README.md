@@ -17,6 +17,16 @@ JE **26.4.1** and injected into the official client jar via Patch Spec v3
   `Enderman.isBeingStaredBy`'s `LivingEntity.isLookingAtMe` call to
   `SailsHooks.isLookingAtMe`, which suppresses stare detection for players with
   `sails:still_gaze` and delegates to vanilla otherwise
+- **Blink** hook: `hook-inject` entry on `ServerPlayer.tick()` calls
+  `SailsBlink.tick(ServerPlayer)`, implementing the 4-block horizontal
+  sneak+jump dash with blacklist path checks, loaded-chunk/landing checks,
+  10-tick cooldown, enderman teleport particles/sound and fall-distance reset
+- **Consumables**: roasted chorus fruit (safe random teleport), chorus fruit
+  stew (Blink 0:45), chorus mushroom stew (Still Gaze 0:30), vial of Still Gaze
+  (Still Gaze 1:00, returns glass bottle), all with bowl/bottle conversion
+- **Blink potion**: `sails:blink` (3:00) and `sails:long_blink` (8:00) plus
+  six data-driven 26.4.1 brewing recipes (awkward + popped chorus fruit,
+  redstone, gunpowder, dragon's breath).
 
 The bootstrap runs from a `hook-inject` before
 `BuiltinRegistryBuilder.freeze()` so all entries are registered before the

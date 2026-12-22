@@ -111,3 +111,14 @@ json-patch	data/minecraft/tags/block/needs_iron_tool.json	patches/json/drop1_nee
 class-add	content/classes/dev/sails/content/SailsHooks.class	dev/sails/content/SailsHooks.class
 # Static forwarding: Still Gaze suppresses Enderman stare detection.
 call-redirect	net/minecraft/world/entity/monster/Enderman	isBeingStaredBy	(Lnet/minecraft/world/entity/player/Player;)Z	net/minecraft/world/entity/monster/Enderman	isLookingAtMe	(Lnet/minecraft/world/entity/LivingEntity;DZZ[D)Z	dev/sails/content/SailsHooks	isLookingAtMe	(Lnet/minecraft/world/entity/monster/Enderman;Lnet/minecraft/world/entity/LivingEntity;DZZ[D)Z
+class-add	content/classes/dev/sails/content/SailsBlink.class	dev/sails/content/SailsBlink.class
+# Blink effect: server-side sneak+jump dash tick hook.
+hook-inject	net/minecraft/server/level/ServerPlayer	tick	()V	entry	dev/sails/content/SailsBlink	tick	(Lnet/minecraft/server/level/ServerPlayer;)V
+
+# Blink potion brewing recipes (26.4.1 data-driven brewing).
+resource-copy	resources/data/sails/recipe/brewing/lingering_potion_blink_from_dragon_breath.json	data/sails/recipe/brewing/lingering_potion_blink_from_dragon_breath.json
+resource-copy	resources/data/sails/recipe/brewing/lingering_potion_long_blink_from_dragon_breath.json	data/sails/recipe/brewing/lingering_potion_long_blink_from_dragon_breath.json
+resource-copy	resources/data/sails/recipe/brewing/potion_blink_from_popped_chorus_fruit.json	data/sails/recipe/brewing/potion_blink_from_popped_chorus_fruit.json
+resource-copy	resources/data/sails/recipe/brewing/potion_long_blink_from_blink_redstone.json	data/sails/recipe/brewing/potion_long_blink_from_blink_redstone.json
+resource-copy	resources/data/sails/recipe/brewing/splash_potion_blink_from_gunpowder.json	data/sails/recipe/brewing/splash_potion_blink_from_gunpowder.json
+resource-copy	resources/data/sails/recipe/brewing/splash_potion_long_blink_from_gunpowder.json	data/sails/recipe/brewing/splash_potion_long_blink_from_gunpowder.json

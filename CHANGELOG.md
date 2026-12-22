@@ -36,6 +36,15 @@ All notable changes to Minecraft Sails Edition are documented in this file.
     `Enderman.isBeingStaredBy` (`LivingEntity.isLookingAtMe`) to
     `dev.sails.content.SailsHooks.isLookingAtMe`, returning `false` for
     players with `sails:still_gaze` and delegating otherwise.
+  - Blink gameplay hook: `ServerPlayer.tick()` entry hook invokes
+    `dev.sails.content.SailsBlink.tick`, implementing the 4-block sneak+jump
+    dash with blacklist path checks, loaded-chunk/landing validation, 10-tick
+    cooldown, particle/sound feedback and fall-distance reset.
+  - Food and potion support: roasted chorus fruit (random teleport), chorus
+    fruit stew (Blink 0:45), chorus mushroom stew (Still Gaze 0:30), vial of
+    Still Gaze (1:00, glass-bottle conversion), `sails:blink` (3:00) /
+    `sails:long_blink` (8:00) potions and six data-driven 26.4.1 brewing
+    recipes.
 
 ## [26.4.1-sails.4] - 2026-12-21
 

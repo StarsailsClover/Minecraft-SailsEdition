@@ -28,10 +28,13 @@ patchset support (`mdl.patchset/v1`, MDL v26.6.0-alpha.4+):
   recipes, custom block tags, `minecraft:mineable/pickaxe` and
   `minecraft:needs_iron_tool` additions via `json-patch`, and `en_us` /
   `zh_cn` language entries,
-- first gameplay hook: **Still Gaze** via `call-redirect` static forwarding on
+- first gameplay hooks: **Still Gaze** via `call-redirect` static forwarding on
   `Enderman.isBeingStaredBy` (`LivingEntity.isLookingAtMe` →
-  `SailsHooks.isLookingAtMe`), suppressing enderman stare aggro for players
-  with `sails:still_gaze`,
+  `SailsHooks.isLookingAtMe`), and **Blink** via a `ServerPlayer.tick()` entry
+  hook (`SailsBlink.tick`) implementing the 4-block sneak+jump dash,
+- consumables and brewing: roasted chorus fruit, two effect stews, vial of
+  Still Gaze, `sails:blink` / `sails:long_blink` potions and six data-driven
+  brewing recipes (26.4.1 uses `minecraft:brewing` recipe JSON),
 - complete **Sails Patch Spec v3** engine in `SailsPatcher`: optional
   `--mappings` ProGuard mapping resolution, `class-add`, `hook-inject`,
   `call-redirect` (same-kind redirects and static forwarding) and RFC 6902
@@ -44,7 +47,7 @@ patchset support (`mdl.patchset/v1`, MDL v26.6.0-alpha.4+):
   when Mojang metadata publishes `client_mappings`/`server_mappings`, the
   upstream helper pins, verifies in a temporary cache and passes them to the
   patcher,
-- gameplay hooks (blink tick, echo wisp entity, eye of echo, starfall ruins
+- gameplay hooks (echo wisp entity, eye of echo, starfall ruins
   structure/worldgen) and the dedicated-server bundle patch are follow-up
   slices.
 
