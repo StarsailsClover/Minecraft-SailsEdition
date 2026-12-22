@@ -39,8 +39,9 @@ patchset support (`mdl.patchset/v1`, MDL v26.6.0-alpha.4+):
   full-bright Allay-model renderer, orbit/startle AI and 8-health attributes,
 - **Eye of Echo** locator item and non-shattering projectile entity with
   End-only structure lookup, void shard focus cost, 2 s cooldown, one active
-  eye per player, `sails:eye_of_echo_locatable` structure tag and 6% End City
-  treasure loot addition,
+  eye per player, `sails:eye_of_echo_locatable` structure tag (currently
+  `minecraft:end_city`; `sails:starfall_ruins` will be added with the
+  structure slice) and 6% End City treasure loot addition,
 - `SailsClient` registers client renderers during `BuiltInClientRegistries`
   bootstrap; a `DefaultAttributes.getSupplier` hook installs the Echo Wisp
   attribute supplier after vanilla attribute holders are bound,

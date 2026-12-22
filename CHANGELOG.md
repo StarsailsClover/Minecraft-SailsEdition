@@ -53,18 +53,28 @@ All notable changes to Minecraft Sails Edition are documented in this file.
     attempts and 1.5 s cooldown, and 2 s panic flight.
   - **Eye of Echo** (`sails:eye_of_echo` entity + `EyeOfEchoItem`): End-only
     locator that consumes one `sails:void_shard` (not in creative), locates
-    structures in `sails:eye_of_echo_locatable` (`minecraft:end_city` and
-    reserved `sails:starfall_ruins`), enforces a 2 s cooldown and one active
-    eye per player, and drops itself as a non-shattering item after flight.
+    structures in `sails:eye_of_echo_locatable` (`minecraft:end_city` for now;
+    add `sails:starfall_ruins` once that structure/worldgen slice lands),
+    enforces a 2 s cooldown and one active eye per player, and drops itself as
+    a non-shattering item after flight.
   - **Voidcrystal lamp** `animateTick` end-rod shimmer particles.
   - `json-patch` adds a 6% `sails:vial_of_still_gaze` pool to the vanilla
     End City treasure loot table.
+  - **Built-in runtime integration fixes**: `SailsHooks.exposeSailsNamespaces`
+    (redirected from `ClientPackSource` and `ServerPacksSource`
+    `VanillaPackResourcesBuilder.exposeNamespace`) exposes the `sails`
+    namespace in the built-in vanilla pack so block/item models and data
+    resources inside the patched jar are no longer filtered out;
+    `SailsHooks.hasSupplierSails` (redirected from the `DefaultAttributes`
+    `validate()` lambda) accepts the lazily installed Echo Wisp attribute
+    supplier; the structure locator tag keeps only `minecraft:end_city`
+    until the `sails:starfall_ruins` structure slice is added.
   - **Dedicated server bundle support**: `SailsPatcher` now detects Mojang's
     server bundler, patches the nested `META-INF/versions/<mc>/server-<mc>.jar`
     through `patches/server.patch`, replaces it in the outer jar and rewrites
     the SHA-256 in `META-INF/versions.list`. The 26.4.1 server patch applies
-    49 operations (content classes, bootstrap/Blink/attribute hooks, Still
-    Gaze redirect, data resources and JSON patches; 42 added entries).
+    51 operations (content classes, bootstrap/Blink/attribute/namespace hooks,
+    Still Gaze redirect, data resources and JSON patches; 42 added entries).
 
 ## [26.4.1-sails.4] - 2026-12-21
 

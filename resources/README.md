@@ -30,7 +30,7 @@ Additional Drop 1 data/resources added with the first-wave content module:
 - `data/sails/recipe/*.json` — crafting, stonecutting, smelting/smoking and stew recipes
 - `data/sails/recipe/brewing/*.json` — six data-driven `minecraft:brewing` recipes for `sails:blink` / `sails:long_blink` potions (splash, lingering and long variants)
 - `data/sails/loot_table/entities/echo_wisp.json` — Echo Wisp drops (1–2 void shards + looting bonus)
-- `data/sails/tags/worldgen/structure/eye_of_echo_locatable.json` — `minecraft:end_city` and reserved `sails:starfall_ruins` structure locator tag
+- `data/sails/tags/worldgen/structure/eye_of_echo_locatable.json` — `minecraft:end_city` structure locator tag (`sails:starfall_ruins` will be appended when the starfall ruins structure slice is added)
 - `patches/json/drop1_*_add.json` — `json-patch` additions to vanilla pickaxe/iron-tool block tags and End City treasure loot (`drop1_end_city_loot_add.json`)
 
 ## References
