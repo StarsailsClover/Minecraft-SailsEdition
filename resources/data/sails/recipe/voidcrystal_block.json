@@ -2,11 +2,11 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "S": "sails:void_shard"
+    "C": "sails:voidcrystal"
   },
   "pattern": [
-    "SS",
-    "SS"
+    "CC",
+    "CC"
   ],
   "result": {
     "count": 1,

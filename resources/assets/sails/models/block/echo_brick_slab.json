@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "sails:block/echo_bricks",
+    "side": "sails:block/echo_bricks",
+    "top": "sails:block/echo_bricks"
+  }
+}

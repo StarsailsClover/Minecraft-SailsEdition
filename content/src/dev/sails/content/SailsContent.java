@@ -8,6 +8,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -21,6 +23,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.component.Consumables;
 import net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect;
@@ -38,7 +41,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Sails Edition Drop 1 content registry.
+ * Sails Edition Drop 1 content registry (v0.5 art integration).
  *
  * <p>Injected before {@code BuiltinRegistryBuilder.freeze()} so all entries are
  * present in the built-in registries without loading a mod loader.</p>
@@ -50,27 +53,39 @@ public final class SailsContent {
 
     public static final List<Block> BLOCKS = new ArrayList<>();
     public static final List<Item> ITEMS = new ArrayList<>();
+    public static final List<Block> VOIDCRYSTAL_ORES = new ArrayList<>();
 
     public static Block VOIDCRYSTAL_BLOCK;
     public static Block VOIDCRYSTAL_BRICKS;
     public static Block CHISELED_VOIDCRYSTAL_BRICKS;
+    public static Block ECHO_BRICKS;
     public static Block VOIDCRYSTAL_BRICK_STAIRS;
     public static Block VOIDCRYSTAL_BRICK_SLAB;
     public static Block VOIDCRYSTAL_BRICK_WALL;
-    public static Block VOIDCRYSTAL_LAMP;
+    public static Block ECHO_BRICK_STAIRS;
+    public static Block ECHO_BRICK_SLAB;
+    public static Block ECHO_BRICK_WALL;
+    public static Block VOIDCRYSTAL_FROGLIGHT;
     public static Block VOIDCRYSTAL_CLUSTER;
 
     public static Item VOID_SHARD;
+    public static Item VOID_CRYSTAL;
+    public static Item REFINED_VOIDCRYSTAL;
+    public static Item VOIDCRYSTAL_SPYGLASS;
+    public static Item VOIDCRYSTAL_SPEAR;
     public static Item EYE_OF_ECHO;
     public static Item ROASTED_CHORUS_FRUIT;
     public static Item CHORUS_FRUIT_STEW;
     public static Item CHORUS_MUSHROOM_STEW;
     public static Item VIAL_OF_STILL_GAZE;
     public static Item ECHO_WISP_SPAWN_EGG;
+    public static Item VOIDCRYSTAL_FROG_SPAWN_EGG;
 
     public static EntityType<EchoWisp> ECHO_WISP;
     public static EntityType<EyeOfEcho> EYE_OF_ECHO_ENTITY;
+    public static EntityType<VoidcrystalFrog> VOIDCRYSTAL_FROG;
     public static AttributeSupplier ECHO_WISP_ATTRIBUTES;
+    public static AttributeSupplier VOIDCRYSTAL_FROG_ATTRIBUTES;
 
     public static MobEffect BLINK;
     public static Holder<MobEffect> BLINK_HOLDER;
@@ -78,6 +93,14 @@ public final class SailsContent {
     public static Holder<MobEffect> STILL_GAZE_HOLDER;
     public static Potion BLINK_POTION;
     public static Potion LONG_BLINK_POTION;
+
+    private static final ToolMaterial VOIDCRYSTAL_TOOL_MATERIAL = new ToolMaterial(
+            BlockTags.INCORRECT_FOR_DIAMOND_TOOL,
+            1950,
+            8.0F,
+            4.0F,
+            16,
+            TagKey.create(Registries.ITEM, id("voidcrystal_tool_materials")));
 
     private SailsContent() {
     }
@@ -136,6 +159,7 @@ public final class SailsContent {
         }
         attributesInstalled = true;
         ECHO_WISP_ATTRIBUTES = EchoWisp.createAttributes().build();
+        VOIDCRYSTAL_FROG_ATTRIBUTES = VoidcrystalFrog.createAttributes().build();
         try {
             java.lang.reflect.Field suppliersField = net.minecraft.world.entity.ai.attributes.DefaultAttributes.class
                     .getDeclaredField("SUPPLIERS");
@@ -144,6 +168,7 @@ public final class SailsContent {
                     (java.util.Map<EntityType<?>, AttributeSupplier>) suppliersField.get(null);
             java.util.Map<EntityType<?>, AttributeSupplier> updated = new java.util.HashMap<>(current);
             updated.put(ECHO_WISP, ECHO_WISP_ATTRIBUTES);
+            updated.put(VOIDCRYSTAL_FROG, VOIDCRYSTAL_FROG_ATTRIBUTES);
 
             Class<?> unsafeClass = Class.forName("sun.misc.Unsafe");
             java.lang.reflect.Field theUnsafe = unsafeClass.getDeclaredField("theUnsafe");
@@ -156,7 +181,7 @@ public final class SailsContent {
             long offset = (Long) staticFieldOffset.invoke(unsafe, suppliersField);
             putObject.invoke(unsafe, base, offset, java.util.Collections.unmodifiableMap(updated));
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("Unable to install Echo Wisp attributes", e);
+            throw new IllegalStateException("Unable to install Sails entity attributes", e);
         }
     }
 
@@ -224,16 +249,21 @@ public final class SailsContent {
         }
         bootstrapped = true;
 
+        for (int i = 0; i < 6; i++) {
+            String path = "voidcrystal_ore_p" + i;
+            VOIDCRYSTAL_ORES.add(registerSimpleBlock(path, 1.5F, 6.0F));
+        }
         VOIDCRYSTAL_BLOCK = registerSimpleBlock("voidcrystal_block", 1.5F, 6.0F);
         VOIDCRYSTAL_BRICKS = registerSimpleBlock("voidcrystal_bricks", 1.5F, 6.0F);
         CHISELED_VOIDCRYSTAL_BRICKS = registerSimpleBlock("chiseled_voidcrystal_bricks", 1.5F, 6.0F);
+        ECHO_BRICKS = registerSimpleBlock("echo_bricks", 1.5F, 6.0F);
 
-        VOIDCRYSTAL_LAMP = registerBlock("voidcrystal_lamp", new SailsLampBlock(
+        VOIDCRYSTAL_FROGLIGHT = registerBlock("voidcrystal_froglight", new SailsLampBlock(
                 net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
-                        .setId(blockKey("voidcrystal_lamp"))
+                        .setId(blockKey("voidcrystal_froglight"))
                         .mapColor(MapColor.COLOR_PURPLE)
                         .strength(0.3F, 3.0F)
-                        .sound(BlockSoundSets.GLASS)
+                        .sound(BlockSoundSets.FROGLIGHT)
                         .lightLevel(state -> 15)
                         .requiresCorrectToolForDrops()));
 
@@ -256,24 +286,57 @@ public final class SailsContent {
                 new SlabBlock(solidProps("voidcrystal_brick_slab", 1.5F, 6.0F)));
         VOIDCRYSTAL_BRICK_WALL = registerBlock("voidcrystal_brick_wall",
                 new WallBlock(solidProps("voidcrystal_brick_wall", 1.5F, 6.0F)));
+        ECHO_BRICK_STAIRS = registerBlock("echo_brick_stairs",
+                new SailsStairBlock(ECHO_BRICKS.defaultBlockState(),
+                        solidProps("echo_brick_stairs", 1.5F, 6.0F)));
+        ECHO_BRICK_SLAB = registerBlock("echo_brick_slab",
+                new SlabBlock(solidProps("echo_brick_slab", 1.5F, 6.0F)));
+        ECHO_BRICK_WALL = registerBlock("echo_brick_wall",
+                new WallBlock(solidProps("echo_brick_wall", 1.5F, 6.0F)));
 
-        for (Block block : new Block[]{
-                VOIDCRYSTAL_BLOCK, VOIDCRYSTAL_BRICKS, CHISELED_VOIDCRYSTAL_BRICKS,
+        List<Block> allBlocks = new ArrayList<>(VOIDCRYSTAL_ORES);
+        allBlocks.addAll(List.of(
+                VOIDCRYSTAL_BLOCK, VOIDCRYSTAL_BRICKS, CHISELED_VOIDCRYSTAL_BRICKS, ECHO_BRICKS,
                 VOIDCRYSTAL_BRICK_STAIRS, VOIDCRYSTAL_BRICK_SLAB, VOIDCRYSTAL_BRICK_WALL,
-                VOIDCRYSTAL_LAMP, VOIDCRYSTAL_CLUSTER}) {
+                ECHO_BRICK_STAIRS, ECHO_BRICK_SLAB, ECHO_BRICK_WALL,
+                VOIDCRYSTAL_FROGLIGHT, VOIDCRYSTAL_CLUSTER));
+        for (Block block : allBlocks) {
             registerBlockStates(block);
         }
 
+        for (int i = 0; i < 6; i++) {
+            registerBlockItem("voidcrystal_ore_p" + i, VOIDCRYSTAL_ORES.get(i));
+        }
         registerBlockItem("voidcrystal_block", VOIDCRYSTAL_BLOCK);
         registerBlockItem("voidcrystal_bricks", VOIDCRYSTAL_BRICKS);
         registerBlockItem("chiseled_voidcrystal_bricks", CHISELED_VOIDCRYSTAL_BRICKS);
+        registerBlockItem("echo_bricks", ECHO_BRICKS);
         registerBlockItem("voidcrystal_brick_stairs", VOIDCRYSTAL_BRICK_STAIRS);
         registerBlockItem("voidcrystal_brick_slab", VOIDCRYSTAL_BRICK_SLAB);
         registerBlockItem("voidcrystal_brick_wall", VOIDCRYSTAL_BRICK_WALL);
-        registerBlockItem("voidcrystal_lamp", VOIDCRYSTAL_LAMP);
+        registerBlockItem("echo_brick_stairs", ECHO_BRICK_STAIRS);
+        registerBlockItem("echo_brick_slab", ECHO_BRICK_SLAB);
+        registerBlockItem("echo_brick_wall", ECHO_BRICK_WALL);
+        registerBlockItem("voidcrystal_froglight", VOIDCRYSTAL_FROGLIGHT);
         registerBlockItem("voidcrystal_cluster", VOIDCRYSTAL_CLUSTER);
 
         VOID_SHARD = registerItem("void_shard", new Item.Properties());
+        VOID_CRYSTAL = registerItem("voidcrystal", new Item.Properties());
+        REFINED_VOIDCRYSTAL = registerItem("refined_voidcrystal", new Item.Properties());
+
+        ResourceKey<Item> spyglassKey = itemKey("voidcrystal_spyglass");
+        VOIDCRYSTAL_SPYGLASS = Registry.register(BuiltInRegistries.ITEM, spyglassKey,
+                new VoidcrystalSpyglassItem(new Item.Properties().setId(spyglassKey).stacksTo(1)));
+        ITEMS.add(VOIDCRYSTAL_SPYGLASS);
+
+        ResourceKey<Item> spearKey = itemKey("voidcrystal_spear");
+        VOIDCRYSTAL_SPEAR = Registry.register(BuiltInRegistries.ITEM, spearKey,
+                new Item(new Item.Properties()
+                        .setId(spearKey)
+                        .spear(VOIDCRYSTAL_TOOL_MATERIAL,
+                                1.05F, 1.10F, 0.45F, 2.5F, 10.0F, 6.5F, 5.1F, 10.0F, 4.6F)));
+        ITEMS.add(VOIDCRYSTAL_SPEAR);
+
         ResourceKey<Item> eyeKey = itemKey("eye_of_echo");
         EYE_OF_ECHO = Registry.register(BuiltInRegistries.ITEM, eyeKey,
                 new EyeOfEchoItem(new Item.Properties().setId(eyeKey).stacksTo(1)));
@@ -288,6 +351,10 @@ public final class SailsContent {
                         .sized(0.25F, 0.25F)
                         .clientTrackingRange(4)
                         .updateInterval(10));
+        VOIDCRYSTAL_FROG = registerEntityType("voidcrystal_frog",
+                EntityType.Builder.<VoidcrystalFrog>of(VoidcrystalFrog::new, MobCategory.CREATURE)
+                        .sized(0.5F, 0.5F)
+                        .clientTrackingRange(10));
         ResourceKey<Item> spawnEggKey = itemKey("echo_wisp_spawn_egg");
         ECHO_WISP_SPAWN_EGG = Registry.register(BuiltInRegistries.ITEM, spawnEggKey,
                 new SpawnEggItem(new Item.Properties()
@@ -295,6 +362,13 @@ public final class SailsContent {
                         .spawns(ECHO_WISP)
                         .dispensed(DispenseBehaviorIds.SPAWN_EGG)));
         ITEMS.add(ECHO_WISP_SPAWN_EGG);
+        ResourceKey<Item> frogEggKey = itemKey("voidcrystal_frog_spawn_egg");
+        VOIDCRYSTAL_FROG_SPAWN_EGG = Registry.register(BuiltInRegistries.ITEM, frogEggKey,
+                new SpawnEggItem(new Item.Properties()
+                        .setId(frogEggKey)
+                        .spawns(VOIDCRYSTAL_FROG)
+                        .dispensed(DispenseBehaviorIds.SPAWN_EGG)));
+        ITEMS.add(VOIDCRYSTAL_FROG_SPAWN_EGG);
 
         BLINK = Registry.register(BuiltInRegistries.MOB_EFFECT, effectKey("blink"),
                 new SailsMobEffect(MobEffectCategory.BENEFICIAL, 0x795c96));

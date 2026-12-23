@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "B": "sails:voidcrystal_block",
+    "N": "minecraft:nether_bricks"
+  },
+  "pattern": [
+    "BB",
+    "NN"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sails:echo_bricks"
+  }
+}

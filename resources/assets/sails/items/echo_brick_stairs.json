@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "sails:block/echo_brick_stairs"
+  }
+}

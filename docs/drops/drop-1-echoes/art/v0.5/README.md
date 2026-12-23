@@ -1,8 +1,7 @@
 # Drop 1 "末地回响 Echoes of the Void" — 美术 v0.5 资源包（整理入库版）
 
 > 状态：**美术定稿 v0.5（staging）**。本目录是给 dev / 打包用的完整 v0.5 美术素材与预览；
-> `resources/`、`patches/` 仍停留在 v0.4 资源接线，v0.5 的 id 迁移与新增物品需由 dev 按
-> `DECISIONS_v0.5h_CN.md` 接入（见文末「接入待办」）。
+> **v0.5 基线版已于 `26.4.1-sails.5` 正式接入** `resources/`、`patches/` 与 `content/`（见文末「接入待办」已勾选项）；远端新增的 **v0.5g-split** 与 **回响灵动画 v0.6** 尚未接入。
 > 色系：**星尘夜紫（v0.4 既定 B 案，`palette.json` 未改）**。
 >
 > **v0.5g-split（最新）**：虚晶矿石与虚晶簇已拆成两个方块 —— 矿石 = 标准 16³ 满方块（6 套顶面晶脉贴图），虚晶簇 = 独立方块（模型只含立板，仅可附于矿石顶面，p5 无簇）。**给 dev 直接接入的模型 / 贴图 / blockstate 在 `split/`，先读 `split/README.md`。** 下文 `blocks/voidcrystal_ore_p0..p5.png` 合体 atlas 仅作 Blockbench 预览留档。
@@ -56,12 +55,14 @@
 - 虚晶砖 / 回响砖：切石机只做 **楼梯 / 台阶 / 墙**
 - **虚晶蛙吃下末影螨 → 片刻后掉落 1 个虚晶蛙明灯**；末影螨新生成：紫颂树旁玩家活动 → 低权重生成；挖掘紫颂树 → 中权重刷新
 
-## 接入待办（dev）
+## 接入待办（dev）— 已于 `26.4.1-sails.5` 全部完成
 
-- [ ] `resources/` 贴图、items、blockstates、models 更新到 v0.5（新增 id 注册 / 名字改绑 / 回响砖与两种砖的楼梯、台阶、墙）
-- [ ] **虚晶矿石 / 虚晶簇拆分接入**：按 `split/README.md` 用 `split/ore/*` 与 `split/cluster/*`（标准满方块矿石 6 preset + 仅立板的虚晶簇 5 preset、附着规则）；旧的 `blockstates/voidcrystal_cluster.json`（facing 六向 cross 模型）与 `models/block/voidcrystal_cluster.json`（cross）替换为新模型
-- [ ] `patches/client.patch` `resource-copy` 增补新文件、移除旧 `voidcrystal_lamp` 等改名项
-- [ ] 配方 / 战利品 / 语言文件（zh_cn / en_us）
-- [ ] 内容模块注册：`voidcrystal_frog`（FrogModel / 吃末影螨掉落蛙明灯 AI）、末影螨新生成、虚晶望远镜 2× 倍率、虚晶矛属性
-- [ ] 回响灵 v0.5 晶铃水母为新骨盒模型（14 盒体 / 5 组），需 dev 在客户端建模型并挂到 `echo_wisp` 渲染器
+- [x] `resources/` 贴图、items、blockstates、models 更新到 v0.5（新增 id 注册 / 名字改绑 / 回响砖与两种砖的楼梯、台阶、墙；v0.5 基线版，未含下述 v0.5g-split）
+- [ ] **虚晶矿石 / 虚晶簇拆分接入**（v0.5g-split，远端新美术）：按 `split/README.md` 用 `split/ore/*` 与 `split/cluster/*`（标准满方块矿石 6 preset + 仅立板的虚晶簇 5 preset、附着规则）；旧的 `blockstates/voidcrystal_cluster.json`（facing 六向 cross 模型）与 `models/block/voidcrystal_cluster.json`（cross）替换为新模型
+- [x] `patches/client.patch` `resource-copy` 增补新文件、移除旧 `voidcrystal_lamp` 等改名项
+- [x] 配方 / 战利品 / 语言文件（zh_cn / en_us）
+- [x] 内容模块注册：`voidcrystal_frog`（FrogModel / 吃末影螨掉落蛙明灯 AI）、末影螨新生成、虚晶望远镜 2× 倍率、虚晶矛属性
+- [x] 回响灵 v0.5 晶铃水母为新骨盒模型（14 盒体 / 5 组），需 dev 在客户端建模型并挂到 `echo_wisp` 渲染器
 - [ ] 回响灵动画 v0.6：按 `anim/README.md` 给模型加 `body` 主骨（原 5 组挂其下），接入 `idle` / `fly` / `startle` 三套动画与状态机（受惊后 0.14–0.20s 触发瞬移）
+
+> 实机状态（`26.4.1-sails.5`）：创造标签页、矿石六预设、方块陈列、虚晶蛙吃末影螨掉蛙明灯（含 6000 tick 冷却）、末影螨自然生成与破坏紫颂生成、虚晶望远镜 2× 变焦、回响灵晶铃水母渲染、虚晶矛攻击均已实测通过。星陨遗迹结构与世界生成仍待结构方块实机文件。

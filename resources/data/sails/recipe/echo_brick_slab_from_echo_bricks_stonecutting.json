@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "sails:echo_bricks",
+  "result": {
+    "count": 2,
+    "id": "sails:echo_brick_slab"
+  }
+}

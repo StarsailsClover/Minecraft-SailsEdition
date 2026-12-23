@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "sails:block/voidcrystal_froglight",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "sails:block/voidcrystal_froglight"
+    },
+    "axis=z": {
+      "model": "sails:block/voidcrystal_froglight",
+      "x": 90
+    }
+  }
+}

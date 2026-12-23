@@ -4,9 +4,61 @@ All notable changes to Minecraft Sails Edition are documented in this file.
 
 <!-- GitHub@ Starsai lsClover -->
 
-## [26.4.1-sails.5] - 2026-12-22
+## [26.4.1-sails.5] - 2026-12-23
 
 ### Added
+
+- **Drop 1 "Echoes of the Void" v0.5 Snapshot** (art v0.5 "晶铃水母" integration):
+  - Resource migration to art v0.5 (palette B, 星尘夜紫): 13 block textures (six
+    voidcrystal ore vein presets `voidcrystal_ore_p0..p5` 64×64 box-UV, true
+    `voidcrystal_block`, `voidcrystal_bricks`, `chiseled_voidcrystal_bricks`,
+    `echo_bricks`, `voidcrystal_froglight_side/_top`, `voidcrystal_cluster`),
+    15 item textures (adds `voidcrystal`, `refined_voidcrystal`,
+    `voidcrystal_spyglass` + model, `voidcrystal_spear` + in-hand,
+    `voidcrystal_frog_spawn_egg`; v0.5 rework of `eye_of_echo`, `void_shard`,
+    `voidcrystal_cluster`, `roasted_chorus_fruit`), entity textures
+    `echo_wisp.png` (64×64) and `voidcrystal_frog.png` (48×48). 30 item
+    definitions, 18 blockstates, 30 block models, 15 item models.
+  - Blocks/items: ore renamed to `voidcrystal_ore_p0..p5` (six weighted vein
+    presets), true storage block `voidcrystal_block`, `echo_bricks` plus brick
+    stairs/slab/wall variants for both `voidcrystal_bricks` and `echo_bricks`,
+    `voidcrystal_froglight` replaces `voidcrystal_lamp` (orientable, light 15);
+    new items `voidcrystal`, `refined_voidcrystal`, `voidcrystal_spyglass`
+    (2× zoom via `Player.isScoping` + camera FOV clamp patch),
+    `voidcrystal_spear` (26.4.1 `Item.Properties.spear` kinetic weapon, tier
+    between diamond and netherite: durability 1950, attack bonus 4.0,
+    enchantment value 16, repair tag `sails:voidcrystal_tool_materials`).
+  - 29 recipes (crafting / stonecutting / smelting, including refined
+    voidcrystal smelting, spyglass, spear, voidcrystal bricks, echo bricks),
+    18 block loot tables, updated `en_us` / `zh_cn` language entries and
+    `sails:voidcrystal_tool_materials` item tag.
+  - **Voidcrystal Frog** (`sails:voidcrystal_frog`): 10-health Frog subclass
+    with `VoidcrystalFrogRenderer` (vanilla `FrogModel` + `voidcrystal_frog`
+    texture), spawn egg; frogs accept endermites as food
+    (`SailsHooks.canEat`, `FrogAttackablesSensor` / `ShootTongue` redirects),
+    `doHurtTarget` + `tick` drop one `voidcrystal_froglight` 60 ticks after
+    eating an endermite, with a 6000-tick cooldown persisted in NBT
+    (`FroglightDropTick` / `NextFroglightTick`).
+  - **Endermite spawning** (`SailsEndermiteSpawn`): ambient spawn near chorus
+    trees (`ServerPlayer.tick` hook: every 100 ticks, 8% chance, radius 10,
+    cap 3 within 24 blocks) and 25% chance on breaking `chorus_plant` /
+    `chorus_flower` (`Block.playerDestroy` entry hook, cap 4 within 24 blocks).
+  - **Echo Wisp v0.5 model**: original `EchoWispModel` 晶铃水母 (bell, skirt
+    lobes, crystal core, tendrils; 14 boxes / 5 groups, 64×64 box-UV) wired
+    through `EchoWispRenderer`; wisp no longer moves when `NoAI` is set.
+  - `patches/client.patch` regenerated for the new resources, classes and four
+    new gameplay hooks; `patches/server.patch` regenerated to match (client
+    218 operations / 215 patched entries; server 78 operations / 76 patched
+    entries).
+  - Live verification on `sails-26.4` (26.4.1): creative tab entries, six ore
+    presets, block showcase, froglight drop after frog eats endermite (plus
+    cooldown check), endermite ambient spawn in the End near chorus trees and
+    chorus-block break spawn, voidcrystal spyglass 2× zoom, echo wisp
+    rendering; voidcrystal spear in-hand `attack_damage` 5.0 (test pig with
+    100 max health reduced to 5.0 by a single hit). Starfall ruins structure
+    and worldgen are still pending the in-game structure files.
+
+### Added (v0.4 foundation)
 
 - **Drop 1 "Echoes of the Void" art drop v0.4** (palette B "星尘夜紫" / Stardust Night Purple):
   - 14 original textures: 5 block (`voidcrystal_block`, `voidcrystal_bricks`,

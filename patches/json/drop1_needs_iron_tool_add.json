@@ -2,6 +2,66 @@
   {
     "op": "add",
     "path": "/values/-",
+    "value": "sails:voidcrystal_ore_p0"
+  },
+  {
+    "op": "add",
+    "path": "/values/-",
+    "value": "sails:voidcrystal_ore_p1"
+  },
+  {
+    "op": "add",
+    "path": "/values/-",
+    "value": "sails:voidcrystal_ore_p2"
+  },
+  {
+    "op": "add",
+    "path": "/values/-",
+    "value": "sails:voidcrystal_ore_p3"
+  },
+  {
+    "op": "add",
+    "path": "/values/-",
+    "value": "sails:voidcrystal_ore_p4"
+  },
+  {
+    "op": "add",
+    "path": "/values/-",
+    "value": "sails:voidcrystal_ore_p5"
+  },
+  {
+    "op": "add",
+    "path": "/values/-",
     "value": "sails:voidcrystal_cluster"
+  },
+  {
+    "op": "add",
+    "path": "/values/-",
+    "value": "sails:voidcrystal_brick_stairs"
+  },
+  {
+    "op": "add",
+    "path": "/values/-",
+    "value": "sails:voidcrystal_brick_slab"
+  },
+  {
+    "op": "add",
+    "path": "/values/-",
+    "value": "sails:voidcrystal_brick_wall"
+  },
+  {
+    "op": "add",
+    "path": "/values/-",
+    "value": "sails:echo_brick_stairs"
+  },
+  {
+    "op": "add",
+    "path": "/values/-",
+    "value": "sails:echo_brick_slab"
+  },
+  {
+    "op": "add",
+    "path": "/values/-",
+    "value": "sails:echo_brick_wall"
   }
 ]

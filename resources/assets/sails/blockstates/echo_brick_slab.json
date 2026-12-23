@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "sails:block/echo_brick_slab"
+    },
+    "type=double": {
+      "model": "sails:block/echo_bricks"
+    },
+    "type=top": {
+      "model": "sails:block/echo_brick_slab_top"
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": "sails:voidcrystal",
+  "cookingtime": 200,
+  "experience": 0.7,
+  "result": {
+    "id": "sails:refined_voidcrystal"
+  }
+}

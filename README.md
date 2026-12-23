@@ -14,16 +14,30 @@ applied locally to an official jar that you already own.
 
 ## Status: `26.4.1-sails.5`
 
-Drop 1 "Echoes of the Void" first-wave foundation, applied through MDL's native
-patchset support (`mdl.patchset/v1`, MDL v26.6.0-alpha.4+):
+Drop 1 "Echoes of the Void" first wave, applied through MDL's native
+patchset support (`mdl.patchset/v1`, MDL v26.6.0-alpha.4+); the latest layer is
+the **art v0.5 Snapshot** (resources migrated to v0.5, 星尘夜紫):
 
-- **Drop 1 art drop v0.4** (Stardust Night Purple): 14 original textures and
-  43 resource JSON files under `resources/assets/sails/`, injected with
-  `resource-copy`,
+- **Drop 1 v0.5 Snapshot**: resources migrated to art v0.5 (six weighted
+  `voidcrystal_ore_p0..p5` presets with 64×64 box-UV atlases, storage block
+  `voidcrystal_block`, `echo_bricks` + stairs/slab/wall for both brick sets,
+  `voidcrystal_froglight` replacing `voidcrystal_lamp`), new items
+  `voidcrystal`, `refined_voidcrystal`, `voidcrystal_spyglass` (2× zoom) and
+  `voidcrystal_spear` (26.4.1 kinetic weapon, between diamond and netherite),
+  29 recipes / 18 block loot tables; **Voidcrystal Frog** (`sails:voidcrystal_frog`,
+  eats endermites and drops a froglight after 60 ticks, 6000-tick cooldown),
+  **new endermite spawning** near chorus trees and when breaking chorus blocks
+  (`SailsEndermiteSpawn`), and the v0.5 **echo wisp 晶铃水母 model**
+  (`EchoWispModel`, 14 boxes / 5 groups),
+- **Drop 1 art drop v0.4** (Stardust Night Purple) foundation: v0.4 textures
+  and 43 resource JSON files under `resources/assets/sails/`, injected with
+  `resource-copy` (now superseded by the v0.5 set above),
 - **original `content/` module** compiled for 26.4.1 (JDK 25): registers the
-  8 voidcrystal blocks, their BlockItems, 6 standalone items, `sails:blink` /
-  `sails:still_gaze` effects, `sails:blink` potion and a `sails:main` creative
-  tab before built-in registries freeze,
+  voidcrystal ore presets, block set (storage/bricks/chiseled/echo bricks +
+  stairs/slab/wall/froglight/cluster), items (voidcrystal, refined voidcrystal,
+  spyglass, spear), entities, `sails:blink` / `sails:still_gaze` effects,
+  `sails:blink` potion and a `sails:main` creative tab before built-in
+  registries freeze,
 - data pack resources: block loot tables, crafting/stonecutting/smelting
   recipes, custom block tags, `minecraft:mineable/pickaxe` and
   `minecraft:needs_iron_tool` additions via `json-patch`, and `en_us` /
@@ -36,7 +50,8 @@ patchset support (`mdl.patchset/v1`, MDL v26.6.0-alpha.4+):
   Still Gaze, `sails:blink` / `sails:long_blink` potions and six data-driven
   brewing recipes (26.4.1 uses `minecraft:brewing` recipe JSON),
 - **Echo Wisp** entity (`sails:echo_wisp`) with spawn egg, loot table,
-  full-bright Allay-model renderer, orbit/startle AI and 8-health attributes,
+  full-bright renderer (original v0.5 `EchoWispModel` 晶铃水母, 14 boxes /
+  5 groups, 64×64), orbit/startle AI and 8-health attributes,
 - **Eye of Echo** locator item and non-shattering projectile entity with
   End-only structure lookup, void shard focus cost, 2 s cooldown, one active
   eye per player, `sails:eye_of_echo_locatable` structure tag (currently

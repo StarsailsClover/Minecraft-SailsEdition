@@ -1,198 +1,159 @@
-# Drop 1 设计稿：末地回响 (Echoes of the Void)
+# Drop 1 实现实况（as-built）：末地回响 Echoes of the Void
 
-> 状态：策划定稿 v1.0（待拆任务）· 基线 `26.4.1` · 归属：Minecraft Sails Edition
-> 上游依据：1.9 战斗更新后末地十年仅有小改（1.13 外岛群系、1.21.9 末地天光），2026 四次季度 drop 未涉及末地。
+> 状态：**实现实况 v2.0**，2026-12-23 按分支 `26.4.1-sails.5`（HEAD `fa71768`）及工作区未提交的 v0.5 接入改动反向核对。
+> 初版设计稿 v1.0（2026-12-21）仅作历史存档；与开发 / 美工交流后的实际结果以本文为准。
+> 代码依据：`content/src/`、`resources/`、`patches/client.patch`、`patches/server.patch`、`docs/drops/drop-1-echoes/art/v0.5/`、`CHANGELOG.md`。
 
-## 0. 定稿决策
+## 0. 当前状态一览
 
-| 议题 | 决策 |
+| 部分 | 状态 |
 | --- | --- |
-| 路线 | A：编译期原创内容模块 + v3 静态注入/字节码补丁，保持补丁式分叉 |
-| 闪现 | 降级保留：固定 4 格、无等级、潜行+跳跃主动触发、10 刻冷却、黑名单方块不可穿过 |
-| 「末影」 | 改名为「静视 Still Gaze」，避免与末影人/末影之眼撞词 |
-| 爆裂紫颂果 | 保持原版用途不变；新食物另起物品，爆裂紫颂果继续作为原料 |
-| 回响之眼 | 只指向 `end_city`（含末地船）与 `starfall_ruins`；每次投掷消耗 1 虚晶碎片、不碎裂 |
-| 规格扩展 | `call-redirect` 支持同族重定向与静态转发（invokevirtual/invokeinterface → invokestatic），已写入 `docs/PATCH_SPEC_V3_CN.md` |
+| 已提交（`26.4.1-sails.5`，HEAD `fa71768`） | 内容模块首版（v0.4 美术）：第一批方块/物品/回响灵/回响之眼/食物/药水/闪现/静视 + 运行时修补；美术 v0.5 素材与决策记录（staging 提交 `fa71768`） |
+| 工作区未提交（v0.5 接入进行中） | 虚晶矿石六预设、虚晶石/精虚晶、回响砖、虚晶蛙明灯、虚晶蛙、虚晶望远镜、虚晶矛、回响灵「晶铃水母」新模型、`voidcrystal_lamp` 移除与资源改名 |
+| 尚未实现 | 星陨遗迹（structure / NBT 模板 / 战利品表 / 自然生成）；回响灵、虚晶矿石、虚晶簇的自然生成配置；回响之眼指向 `starfall_ruins` |
 
-本 Drop 不新增群系、不改龙战、不做单次多格穿墙。
+## 1. 与初版设计稿 v1.0 的差异
 
----
-
-## 1. 内容清单
-
-| 命名空间 | 内容 |
-| --- | --- |
-| 方块 | `sails:voidcrystal_block`、`sails:voidcrystal_bricks`、`sails:chiseled_voidcrystal_bricks`、`sails:voidcrystal_brick_stairs`、`sails:voidcrystal_brick_slab`、`sails:voidcrystal_brick_wall`、`sails:voidcrystal_lamp`、`sails:voidcrystal_cluster` |
-| 物品 | `sails:void_shard`、`sails:eye_of_echo`、`sails:roasted_chorus_fruit`、`sails:chorus_fruit_stew`、`sails:chorus_mushroom_stew`、`sails:vial_of_still_gaze`，以及方块对应的 BlockItem |
-| 药水 | `sails:blink`（可酿造） |
-| 状态效果 | `sails:blink`（闪现）、`sails:still_gaze`（静视） |
-| 生物 | `sails:echo_wisp`（回响灵） |
-| 结构 | `sails:starfall_ruins`（星陨遗迹） |
-| 战利品表 | `sails:chests/starfall_ruins`；`minecraft:chests/end_city_treasure` 追加条目 |
-
----
-
-## 2. 世界生成：星陨遗迹 Starfall Ruins
-
-- **群系**：末地外岛（`end_highlands`、`end_midlands`、`end_barrens`），不生成在主岛与 `small_end_islands`。
-- **稀有度**：与末地城同一量级（structure_set：spacing 22、separation 12、自定义 salt）。
-- **结构构成**：残破紫珀 + 末地石砖台基，2–4 处虚晶簇（`sails:voidcrystal_cluster`），1 只战利品箱；至少 1 个 NBT 模板，允许后续追加变体。
-- **随附生物**：遗迹生成时自带 2–4 只回响灵（不写入群系刷怪表，避免与亮度/维度刷怪规则冲突）。
-- **战利品表** `sails:chests/starfall_ruins`：
-
-| 物品 | 数量 | 概率/权重 |
+| 项目 | 初版设计稿 v1.0 | 实际实现（as-built） |
 | --- | --- | --- |
-| 虚晶碎片 | 3–8 | 必出 |
-| 紫颂果 | 2–5 | 常见 |
-| 回响之眼 | 1 | 约 35% |
-| 静视之瓶 | 1 | 约 15% |
-| 空（补足权重） | — | 剩余权重 |
+| 星陨遗迹 | 外岛稀有结构 + 战利品箱 | **未落地**；回响之眼的定位标签 `sails:eye_of_echo_locatable` 目前只有 `minecraft:end_city` |
+| 回响灵 | 星陨遗迹自带生成、环境指示生物、Allay 骨架重染 | 仅实体 + 刷怪蛋（无自然生成配置）；v0.5 改为自建「晶铃水母」模型（64×64、14 盒体 5 组），不再是 Allay 骨架换色 |
+| 虚晶矿石 | 只有「虚晶簇」 | 新增 6 个顶面晶脉预设 `voidcrystal_ore_p0..p5`（原 `voidcrystal_block` 复合矿块改名而来），挖掘掉 **虚晶石**；当前无世界生成配置 |
+| 虚晶块 | 虚晶碎片 ×4 合成 | 改名后的「真·储存块」：虚晶石 ×4（2×2）→ 虚晶块 ×1 |
+| 虚晶砖 | 虚晶块 ×4 → 虚晶砖 ×4 | 虚晶块 ×4（2×2）→ 虚晶砖 **×1**；雕纹：虚晶砖 ×2（竖排）→ ×1 |
+| 虚晶灯 | 15 级光，玻璃 + 虚晶碎片合成 | 更名 **虚晶蛙明灯** `voidcrystal_froglight`（蛙明灯式 side/top，亮度 15）；**不再合成**，由虚晶蛙吃下末影螨后产出 |
+| 虚晶蛙 | 无 | 新生物 `voidcrystal_frog`：原版温带蛙 48×48 贴图重染 + `FrogModel` 复用，10 血，可繁殖；吃掉末影螨 60 tick 后掉落 1 个虚晶蛙明灯，冷却 6000 tick |
+| 末影螨 | 无 | 新增刷新规则：末地紫颂植物/花旁玩家活动（每 100 tick 检查，8% 概率）与破坏紫颂植物/花（25% 概率）时生成，带附近数量上限 |
+| 回响砖 | 无 | 新增方块组 `echo_bricks` + 台阶/楼梯/墙：虚晶块 ×2 + 下界砖 ×2 → 回响砖 ×1 |
+| 虚晶石 / 精虚晶 | 无 | 新物品：`voidcrystal`（虚晶石，挖矿掉落，受时运影响）、`refined_voidcrystal`（精虚晶，虚晶石熔炉烧炼，0.7 经验） |
+| 虚晶望远镜 | 无 | 新物品 `voidcrystal_spyglass`：精虚晶 + 铜锭 ×2（原版望远镜配方），机制上做原版望远镜的 2× 视野（FOV 0.05 对比原版 0.1） |
+| 虚晶矛 | 无 | 新物品 `voidcrystal_spear`：虚晶簇 + 木棍 ×2 对角配方，使用原版矛组件（ToolMaterial：耐久 1950、挖掘速度 8、伤害 4） |
+| 回响之眼 | 指向末地城 + 星陨遗迹 | 仍只有 `minecraft:end_city`；其余行为同初版（末地维度、耗 1 虚晶碎片、不碎裂、40 tick 冷却、每玩家 1 枚） |
+| 闪现 | 固定 4 格，潜行+跳跃，10 tick | 同初版；实现为沿朝向水平方向同 Y 位移，13 个方块黑名单标签，旁观/骑乘/睡觉/离地拒绝 |
+| 静视 | 末影人不被直视激怒 | 同初版：`Enderman.isBeingStaredBy` 内 `isLookingAtMe` 静态转发到 `SailsHooks.isLookingAtMe` |
+| 烤紫颂果 | 5–30 格安全传送，饱食 6 / 饱和 4.8 | 同初版数值，使用原版 `TeleportRandomlyConsumeEffect`（半径 30、安全落点） |
+| 紫颂果煲 / 蘑菇炖 / 静视之瓶 | 0:45 / 0:30 / 1:00 | 同初版；900 / 600 / 1200 tick，返碗/玻璃瓶 |
+| 闪现药水 | 3:00，红石延长 | `sails:blink` 3600 tick、`sails:long_blink` 9600 tick；6 条数据驱动酿造配方（爆裂紫颂果、红石、火药、龙息） |
+| 回响之眼战利品 | 星陨遗迹箱子 | 仅 `chests/end_city_treasure` 追加 6% 静视之瓶池（`patches/json/drop1_end_city_loot_add.json`） |
+| 运行时修补 | 未列 | 新增 `sails` 命名空间暴露（client/server 两处 `exposeNamespace` 静态转发）、`DefaultAttributes.validate` 属性放行、客户端渲染注册 hook、`Frog.canEat` 转发（2 处）、末影螨刷新 hook（2 处）、望远镜 FOV/`isScoping` 转发（3 处）、`ServerPlayer.tick` 额外 hook；服务端 bundler 嵌套 jar 打补丁支持 |
 
-- **末地城宝箱**：通过 `json-patch` 在 `chests/end_city_treasure` 追加静视之瓶，低权重（约 6%）。
-- 末地船不单独做结构/定位目标：它是末地城的组件，随末地城宝箱自然覆盖。
+## 2. 当前内容清单
 
----
+### 方块（18 个）
 
-## 3. 方块组：虚晶石 Voidcrystal Blocks
-
-| 方块 | 属性 | 说明 |
+| 分组 | IDs | 中文名 |
 | --- | --- | --- |
-| 虚晶块 `voidcrystal_block` | 硬度 1.5、抗爆 6、需镐 | 基础建材 |
-| 虚晶砖 `voidcrystal_bricks` | 同虚晶块 | 基础建材 |
-| 雕纹虚晶砖 `chiseled_voidcrystal_bricks` | 同虚晶块 | 装饰 |
-| 虚晶楼梯 / 台阶 / 墙 | 同虚晶块（对应原版砖类方块参数） | 由虚晶砖派生 |
-| 虚晶灯 `voidcrystal_lamp` | 硬度 0.3、光照等级 15 | 外观同海晶灯定位，`animateTick` 播放末地烛类粒子 |
-| 虚晶簇 `voidcrystal_cluster` | 硬度 0.5、铁镐及以上采集 | 掉落 2–4 虚晶碎片；精准采集掉本体；自然生成于遗迹 |
+| 虚晶矿石（6 预设） | `sails:voidcrystal_ore_p0..p5` | 虚晶矿石（原脉·双枝 / 单斜·通贯 / 反斜·通贯 / 双斜·十字 / 偏角·小簇 / 素面·隐脉）；权重 30 / 25 / 25 / 12 / 15 / 18 |
+| 虚晶建材 | `sails:voidcrystal_block`、`sails:voidcrystal_bricks`、`sails:chiseled_voidcrystal_bricks` | 虚晶块、虚晶砖、雕纹虚晶砖 |
+| 虚晶砖变体 | `sails:voidcrystal_brick_stairs` / `_slab` / `_wall` | 虚晶砖楼梯 / 台阶 / 墙 |
+| 回响砖系列 | `sails:echo_bricks` + `sails:echo_brick_stairs` / `_slab` / `_wall` | 回响砖、回响砖楼梯 / 台阶 / 墙 |
+| 光源与晶簇 | `sails:voidcrystal_froglight`、`sails:voidcrystal_cluster` | 虚晶蛙明灯（15 光）、虚晶簇 |
 
-**合成与熔炼**
+> `voidcrystal_lamp` 已删除并入 `voidcrystal_froglight`。矿石、虚晶簇、虚晶蛙明灯与所有建材都在 `sails:voidcrystal_blocks` 标签内；`sails:voidcrystal_cluster` 的掉落为 2–4 虚晶碎片（精准采集掉本体）。
 
-- 虚晶碎片 ×4 → 虚晶块 ×1
-- 虚晶块 ×4 → 虚晶砖 ×4
-- 虚晶砖 ×2（竖排）→ 雕纹虚晶砖 ×1
-- 虚晶砖：标准台阶（3→6）、楼梯（6→4）、墙（6→6）；切石机同源配方
-- 虚晶碎片 ×4 + 玻璃 ×1 → 虚晶灯 ×1
+### 物品
 
-**掉落与标签**
+| 分类 | IDs | 说明 |
+| --- | --- | --- |
+| 材料 | `sails:void_shard`（虚晶碎片）、`sails:voidcrystal`（虚晶石）、`sails:refined_voidcrystal`（精虚晶） | 虚晶碎片：回响灵 1–2（抢夺 +0–1）、虚晶簇 2–4；虚晶石：挖虚晶矿石（受时运影响）；精虚晶：虚晶石熔炉烧制（0.7 exp） |
+| 装备/工具 | `sails:voidcrystal_spyglass`（虚晶望远镜）、`sails:voidcrystal_spear`（虚晶矛） | 望远镜 = 原版 2× 视野；矛使用原版 spear 组件（材料耐久 1950、挖掘速度 8、攻击伤害 4） |
+| 探索 | `sails:eye_of_echo`（回响之眼） | 消耗 1 虚晶碎片（创造不耗），定位最近末地结构（当前仅 `minecraft:end_city`），2 秒冷却、单枚飞行、不碎裂可收回 |
+| 食物 | `sails:roasted_chorus_fruit`、`sails:chorus_fruit_stew`、`sails:chorus_mushroom_stew` | 见下表 |
+| 药水/瓶 | `sails:vial_of_still_gaze`（静视之瓶）、`sails:blink` / `sails:long_blink`（药水注册名） | |
+| 刷怪蛋 | `sails:echo_wisp_spawn_egg`、`sails:voidcrystal_frog_spawn_egg` | 均进 `sails:main` 创造标签页 |
 
-- 虚晶簇进 `minecraft:mineable/pickaxe` 与 `minecraft:needs_iron_tool`；虚晶石系列进 `mineable/pickaxe`。
-- 光源方块进 `sails:voidcrystal_blocks` 等自定标签，便于配方与检测引用。
+### 食物与药水数值
 
----
+| 物品 | 饱食 / 饱和 | 效果 | 堆叠 / 容器 |
+| --- | --- | --- | --- |
+| 烤紫颂果 | 6 / 4.8（alwaysEdible） | 原版随机传送（半径 30，安全落点，消摔落伤害） | 64 |
+| 紫颂果煲 | 8 / 9.6 | 闪现 900 tick（0:45） | 1 / 返还碗 |
+| 紫颂蘑菇炖 | 6 / 7.2 | 静视 600 tick（0:30） | 1 / 返还碗 |
+| 静视之瓶 | 0 | 饮用后 静视 1200 tick（1:00） | 1 / 返还玻璃瓶 |
+| 闪现药水 | — | `blink` 3600 tick（3:00）、`long_blink` 9600 tick（8:00）；可喷溅/滞留/药箭 | 酿造配方 6 条（爆裂紫颂果 + 红石 + 火药 + 龙息，数据驱动） |
 
-## 4. 生物：回响灵 Echo Wisp
+## 3. 配方汇总（按当前资源 JSON）
 
-| 项目 | 设定 |
-| --- | --- |
-| 类型 | 被动飞行小生物，8 点生命，无攻击 |
-| 外观 | 发光（full-bright）紫色微光，有漂浮动画与末影粒子 |
-| AI | 围绕生成点/虚晶簇 8 格内盘旋游荡，不离开所在结构太远 |
-| 受惊 | 玩家进入 4 格或被攻击 → 短距瞬移到 8–16 格内随机合法点（最多 8 次尝试），随后加速飘离约 2 秒；瞬移有 1.5 秒冷却 |
-| 掉落 | 虚晶碎片 1–2，抢夺每级 +0–1 |
-| 生成 | 仅由星陨遗迹自带生成；创造模式物品栏提供刷怪蛋 |
-| 生态意义 | 遗迹的“环境指示生物”；看到回响灵 = 附近有虚晶簇/遗迹 |
+- 虚晶块：虚晶石 ×4（2×2）→ 1
+- 虚晶砖：虚晶块 ×4（2×2）→ 1
+- 雕纹虚晶砖：虚晶砖 ×2（竖排）→ 1
+- 回响砖：虚晶块 ×2（上排）+ 下界砖 ×2（下排）→ 1
+- 虚晶砖 / 回响砖的 楼梯（6 砖→4）、台阶（3 砖→6）、墙（6 砖→6）+ 切石机（仅楼梯/台阶/墙）
+- 精虚晶：熔炉 虚晶石 → 1（200 tick，0.7 exp）
+- 虚晶望远镜：精虚晶 + 铜锭 ×2（同原版望远镜排布）→ 1
+- 虚晶矛：虚晶簇 + 木棍 ×2（对角排布，原版矛通用配方）→ 1
+- 虚晶蛙明灯：**无合成配方**，仅由虚晶蛙吃末影螨后掉落
+- 紫颂果煲：紫颂果 + 爆裂紫颂果 + 碗（无序）；紫颂蘑菇炖：紫颂果 + 棕色蘑菇 + 碗（无序）；烤紫颂果：熔炉/烟熏炉 爆裂紫颂果 → 1
 
----
+## 4. 生物
 
-## 5. 探索道具：回响之眼 Eye of Echo
+### 4.1 回响灵 `sails:echo_wisp`
+- 被动飞行，8 血；`MobCategory.AMBIENT`，体型 0.5×0.5；创造栏有刷怪蛋，**无自然生成配置**（设计中的遗迹生成未落地）。
+- AI：记录家点 `homePos`（16 格半径），每 80 tick 在 8 格内寻找 `sails:voidcrystal_cluster` 作为盘旋中心（找不到就绕家点）；盘旋 2.4–3.6 格半径的环绕飞行 + 每 4 tick 末影粒子。
+- 受惊：玩家进入 4 格内或受击时，8 次尝试传送至 8–16 格内的合法落点（需区块加载、双脚空气、脚下实心非液体），冷却 30 tick，随后 40 tick 逃离飞行；传送有末影人音效与粒子。
+- 渲染：v0.5 自建模型 `EchoWispModel`（14 盒体 5 组，64×64 贴图「晶铃水母」），全亮渲染（15 级）；不再复用 Allay 模型。
+- 掉落：`sails:void_shard` 1–2 + 抢夺每级 0–1；音效用悦灵音效。
 
-- 物品 `sails:eye_of_echo`，最大堆叠 1。
-- **使用**：主手右键，消耗背包中 1 个 `sails:void_shard`（创造模式不消耗）；若背包没有虚晶碎片则提示（actionbar）且不投掷。
-- **效果**：投出实体，如末影之眼一样指向距离玩家最近的可定位结构（结构标签 `sails:eye_of_echo_locatable`：`minecraft:end_city`、`sails:starfall_ruins`）；仅末地维度可用于定位，其他维度给出提示且不消耗碎片。
-- **消耗与回收**：不碎裂；指引结束后落回地面，拾取后回到背包，再次使用仍需 1 个虚晶碎片。
-- **限制**：物品冷却 2 秒（40 刻）；同一玩家同时只允许存在 1 枚飞行中的回响之眼。
-- **获取**：星陨遗迹宝箱概率获取（见 §2）；暂不提供合成配方。
+### 4.2 虚晶蛙 `sails:voidcrystal_frog`
+- 继承原版 `Frog`，复用 `FrogModel` + 星尘夜紫重染 48×48 贴图；10 血，温带蛙体型；可繁殖（后代为虚晶蛙）。
+- 吃下末影螨后 60 tick 在头顶掉落 1 个 `sails:voidcrystal_froglight`，下次掉落冷却 6000 tick；状态（`FroglightDropTick` / `NextFroglightTick`）持久化保存。
+- `Frog.canEat` 被静态转发，使末影螨进入青蛙捕食目标（`FrogAttackablesSensor`、`ShootTongue` 两处）。
 
----
+### 4.3 末影螨刷新（v0.5 新增）
+- 紫颂树旁玩家活动：`ServerPlayer.tick` 每 100 tick 检查一次，仅末地、非旁观，8% 概率触发；玩家 10 格范围内需有紫颂植物/花；24 格内末影螨存活数 < 3 才生成。
+- 挖掘紫颂树：`Block.playerDestroy` 在破坏 `chorus_plant` / `chorus_flower` 时 25% 概率生成；24 格内上限 4。
+- 刷新时带末影螨音效与粒子。
 
-## 6. 食物与酿造
+## 5. 状态效果
 
-> 爆裂紫颂果保持原版用途（合成紫珀块、末地烛、紫颂灯及原版食用传送）。以下全部为新物品。
+- **闪现 `sails:blink`**（无等级）：`ServerPlayer.tick` entry hook → `SailsBlink.tick`。地面 + 潜行 + 跳跃键触发，沿朝向的水平方向检查 4→1 格落点：区块已加载、路径碰撞盒不触 `sails:blink_blacklist` 标签（基岩、屏障、命令方块系、结构方块、拼图、传送门系、光源、移动活塞，共 13 项）、落点 2 格空且下方实心非液体。成功则传送（同 Y）、末影人音效、清坠落距离、10 tick 冷却。
+- **静视 `sails:still_gaze`**（无等级）：`Enderman.isBeingStaredBy` 中 `LivingEntity.isLookingAtMe` 静态转发至 `SailsHooks.isLookingAtMe`；观察者为拥有静视的玩家时返回 false，其它情况走原版逻辑。不可酿造，仅静视之瓶/紫颂蘑菇炖/指令获取。
 
-| 物品 | 获取 | 堆叠 | 饱食 / 饱和 | 效果 |
-| --- | --- | --- | --- | --- |
-| 烤紫颂果 `roasted_chorus_fruit` | 熔炉/烟熏炉：爆裂紫颂果 → 1 | 64 | 6 / 4.8 | 随机安全传送 5–30 格 |
-| 紫颂果煲 `chorus_fruit_stew` | 无序：紫颂果 + 爆裂紫颂果 + 碗 → 1 | 1 | 8 / 9.6 | 闪现 0:45 |
-| 紫颂蘑菇炖 `chorus_mushroom_stew` | 无序：紫颂果 + 棕色蘑菇 + 碗 → 1 | 1 | 6 / 7.2 | 静视 0:30 |
-| 静视之瓶 `vial_of_still_gaze` | 仅宝箱（遗迹 15% / 末地城 6%） | 1 | — | 饮用后静视 1:00，返还玻璃瓶 |
+## 6. 技术落点现状
 
-- **烤紫颂果传送**：沿用紫颂果的安全落点机制（最多 16 次尝试），不落在虚空、液体或黑名单方块上，并清除坠落伤害。进食耗时与紫颂果一致。
-- **闪现药水** `sails:blink`：粗制的药水 + 爆裂紫颂果 → 闪现药水 3:00；红石延长至 8:00；可酿造喷溅/滞留与药箭（沿用原版容器转换规则）。不可加入萤石升等级。
-- **静视不可酿造**：无酿造配方；只能通过静视之瓶和紫颂蘑菇炖获得；不可用红石延长。
-- **待核实**：26.4.1 酿造配方表是硬编码还是数据驱动；若为硬编码，通过 `hook-inject` 在酿造 mix 注册入口注入我们在内容模块注册的配方（第一波实现时验证）。
+`patches/client.patch`（v3，`26.4.1-sails.5`，181 条 `resource-copy`）：
+- `class-add`（当前工作区共 18 个类）：`EchoWisp`、`EchoWispModel`、`EchoWispRenderer`、`EyeOfEcho`、`EyeOfEchoItem`、`SailsBlink`、`SailsClient`、`SailsClientHooks`、`SailsContent`、`SailsEndermiteSpawn`、`SailsHooks`、`SailsLampBlock`、`SailsMobEffect`、`SailsStairBlock`、`VoidcrystalFrog`、`VoidcrystalFrogRenderer`、`VoidcrystalSpyglassItem`、`net/minecraft/world/item/SailsCreativeTabGenerator`。
+- `hook-inject`：`BuiltinRegistryBuilder.bootStrap`（freeze 前 → `SailsContent.bootstrap`）、`ServerPlayer.tick` ×2（`SailsBlink.tick`、`SailsEndermiteSpawn.tick`）、`BuiltInClientRegistries.bootStrap` → `SailsClient.setup`、`DefaultAttributes.getSupplier` → `SailsContent.onDefaultAttributesLookup`、`Block.playerDestroy` → `SailsEndermiteSpawn.onChorusBroken`。
+- `call-redirect`：静视（`isLookingAtMe`）；`sails` 命名空间（client/server 各一处 `exposeNamespace` 转发）；`DefaultAttributes.validate` 放行（`hasSupplierSails`）；虚晶望远镜（`Camera.tickFov` 的 `getFieldOfViewModifier` 与 `Math.clamp`、`Player.isScoping` 的 `ItemStack.is` 共 3 处）；`Frog.canEat`（2 处）。
+- `json-patch`：`mineable/pickaxe`、`needs_iron_tool` 追加 18 个方块；`chests/end_city_treasure` 追加静视之瓶 6% 池（94 权重空 + 6 权重瓶）。
+- 服务端：`patches/server.patch` 同步覆盖内容与 hook；`SailsPatcher` 支持对 Mojang server bundler 的内嵌 `META-INF/versions/<mc>/server-<mc>.jar` 打补丁并改写 `versions.list` 的 SHA-256。
+- 数据资源全部在 `resources/`（`assets/sails` + `data/sails`，181 个文件），经 `resource-copy` 注入。
 
----
+## 7. 美术现状
 
-## 7. 状态效果
+- 色板：**星尘夜紫**（`docs/drops/drop-1-echoes/art/palette.json` 未变；v0 `#0c0912` … v10 `#fbf2fc`，强调色粉白 `#f6d9f0`、回响青 `#9fe8ff`）；曾试过偏蓝暗色阶已撤回。
+- v0.4（`c736ed7`，已随 `26.4.1-sails.5` 发布并接入 `resources/`）：14 张贴图（5 方块 / 6 物品 / 2 状态图标 / 1 回响灵贴图）+ 43 个资源 JSON；回响灵当时为 Allay 骨架重染。
+- v0.5（`fa71768` staging，加上工作区未提交的 `resources/` 接入）：
+  - 虚晶矿石六预设（`presets.json`、`presets_atlas.png`、`voidcrystal_ore_p0..p5`）；
+  - 虚晶块（紫水晶块织体重映射）、虚晶砖（8px 大砖）、雕纹虚晶砖（方框浮雕 + 四芒星）、回响砖（紫珀系灰粉紫 4px 细砖）；
+  - 虚晶蛙明灯（B 蛙明灯式 side/top）、虚晶石 / 精虚晶 / 虚晶望远镜（含使用叠层 `_model`）/ 虚晶矛（+ `spear_in_hand`）；
+  - 虚晶蛙贴图（原版 `frog_temperate` 重染）、回响灵「晶铃水母」64×64 模型（14 盒体 5 组，代码 `EchoWispModel`）；
+  - 重做 `eye_of_echo`、`void_shard`、`voidcrystal_cluster`、`roasted_chorus_fruit`；未重做的 `vial_of_still_gaze`、`chorus_fruit_stew`、`chorus_mushroom_stew`、状态图标继续沿用 v0.4；
+  - 图鉴：`docs/drops/drop-1-echoes/art/v0.5/compendium/Drop1_末地回响图鉴_v0.5.png`；预览板在 `art/v0.5/preview/`；决策依据 `DECISIONS_v0.5h_CN.md`。
 
-### 7.1 闪现 Blink `sails:blink`
+## 8. 未落地 / 后续清单
 
-- 无等级（`amplifier` 忽略）；固定单次穿行 **4 格**。
-- **触发**：拥有闪现效果的玩家在地面、按住潜行并按跳跃键 → 沿玩家朝向的水平方向（忽略俯仰角）发起一次闪现；每 10 刻最多一次。失败不进入冷却。
-- **落点判定**：从最远 4 格向内到 1 格依次检查；落点需要为双脚可站立的 2 格高空气/非固体空间，且下方有实体碰撞、非液体；起点到落点的碰撞盒路径内不得含黑名单方块。任一条件不满足则尝试下一距离；全部不满足则不传送。
-- **黑名单方块**（方块标签 `sails:blink_blacklist`）：`bedrock`、`barrier`、`command_block`、`chain_command_block`、`repeating_command_block`、`structure_block`、`jigsaw`、`end_portal_frame`、`end_portal`、`end_gateway`、`nether_portal`、`light`、`moving_piston`。
-- **限制**：仅服务端执行并把结果同步到客户端；旁观者/骑乘/载具/睡觉时不触发；落点所在区块必须已加载；不穿过未加载区块。
-- **表现**：传送前后播放末影人传送粒子与音效；传送后清空坠落距离。不消耗物品，不伤害沿途实体。
-- **获取**：紫颂果煲 0:45；闪现药水 3:00（红石 8:00）。
+1. **星陨遗迹**：结构 JSON / template pool / biome tag / NBT 模板 / `sails:chests/starfall_ruins` 战利品表全部未做；回响之眼标签只有 `minecraft:end_city`。
+2. **自然生成**：虚晶矿石、虚晶簇、回响灵目前都没有 worldgen 配置（数据目录只有 `tags/worldgen/structure/eye_of_echo_locatable.json`），只能靠创造栏 / 指令获取。
+3. **设计中的其他未做**：星陨遗迹自带回响灵、遗迹箱子掉落（虚晶碎片 3–8、紫颂果、回响之眼 35%、静视之瓶 15% 均尚未落地）。
+4. v0.5 资源与代码仍处于工作区未提交状态；`CHANGELOG.md` 尚未补 v0.5 条目。
+5. 数值细节（末影螨刷新概率、虚晶蛙掉落延迟/冷却、虚晶矛倍率）已在代码中给出初值，待游戏内实测调平衡。
 
-### 7.2 静视 Still Gaze `sails:still_gaze`
+## 9. 美术参照（原版对应物）
 
-- 无等级。
-- **机制**：效果期间，末影人不会因为玩家“直视眼睛”而被激怒；攻击、碰撞、投掷物等其它激怒途径保持原版。
-- **实现**：在末影人注视判定处通过 `call-redirect` 静态转发到 `SailsHooks.isLookingAt(EnderMan, LivingEntity)Z`；转发方法检查观察者是否拥有 `sails:still_gaze`，有则返回 `false`，否则调用原版逻辑。这是 v3 `call-redirect` 静态转发的首个落地用例。
-- **获取**：紫颂蘑菇炖 0:30；静视之瓶 1:00。不可酿造、不可延长；饮用奶清除。
-
----
-
-## 8. 技术落点（Patch Spec v3 对照）
-
-| 内容 | 机制 |
-| --- | --- |
-| 方块/物品/效果/药水/实体/刷怪蛋注册 | `class-add` 内容模块类 + `hook-inject` 挂 `Bootstrap.bootStrap` 入口（全限定名以 26.4.1 映射核对为准） |
-| 创造模式物品标签页 | `hook-inject` 物品分组入口，或资源包式 group 定义（按 26.4.1 实际结构调整） |
-| 闪现 | `hook-inject` `ServerPlayer.tick` → `SailsBlink.tick(ServerPlayer)V`（读取潜行+跳跃键状态、坐标、黑名单方块标签、区块加载状态） |
-| 静视 | `call-redirect` 静态转发：末影人注视判定 → `SailsHooks.isLookingAt` |
-| 战利品与文案 | `json-patch`：`data/minecraft/loot_table/chests/end_city_treasure.json`、`assets/minecraft/lang/zh_cn.json`、`en_us.json` |
-| 结构/配方/标签/模型/贴图/音效 | `resource-copy` 或等价资源操作写入 `data/sails/...`、`assets/sails/...`、`data/minecraft/tags/...` 的新增文件 |
-| 映射 | 开发期用 Mojang 官方 mappings，构建期重映射到混淆名；`--mappings` 仅作临时输入不入库 |
-
----
-
-## 9. 分期（同一 Drop，两波交付）
-
-**第一波 · v3 试金石**
-
-1. 虚晶碎片、虚晶石方块组 7 件套 + 虚晶簇
-2. 星陨遗迹结构、模板与战利品表
-3. 回响灵
-4. 回响之眼
-5. 静视效果、静视之瓶、末地城战利品 `json-patch`
-6. 验证点：类注入、注册 hook、结构 JSON/NBT、实体 AI、`Item.use` 行为、`call-redirect` 静态转发、`json-patch`
-
-**第二波 · 食物与闪现**
-
-1. 烤紫颂果（含安全传送）
-2. 紫颂果煲、紫颂蘑菇炖
-3. 闪现效果（降级版）与闪现药水
-
----
-
-## 10. 验收清单（G3 游戏内检查）
-
-- [ ] 方块：放置/破坏、掉落物、挖掘等级、亮度 15、配方与切石机、创造标签页、语言键与贴图完整。
-- [ ] 结构：三个外岛群系可生成，`/locate structure sails:starfall_ruins` 可达，箱子权重符合 §2，存档读档正常。
-- [ ] 回响灵：遗迹自带生成、盘旋不飞散、受击/靠近瞬移、掉落与抢夺、刷怪蛋可用。
-- [ ] 回响之眼：有碎片→消耗 1 并指向最近末地城或遗迹；无碎片→提示且不投掷；非末地维度→提示不消耗；不碎裂可拾回；冷却与单枚飞行限制生效。
-- [ ] 静视：直视末影人不再激怒；攻击仍激怒；效果结束后恢复原版；炖菜/药水时长正确；奶清除。
-- [ ] 闪现：固定 4 格水平位移；黑名单方块不可穿过；无合法落点不触发；10 刻冷却；旁观/骑乘禁用；落点区块未加载不传送；双端一致。
-- [ ] 食物：配方、容器返还、饱食/饱和、效果时长正确；烤紫颂果不落虚空/液体并清除坠落伤害。
-- [ ] 工程：v2 旧补丁结果不变、`SailsPatcher` 确定性输出、CI 通过、`27.1` 上游同步检查。
-
----
-
-## 11. 开放问题
-
-1. 回响之眼是否需要合成配方（例如末影之眼 + 虚晶碎片），或保持宝箱专属？
-2. 回响灵是否需要自然生成（若加，用 `json-patch` 写入外岛群系刷怪表）？
-3. 食物与效果时长（0:45 / 0:30 / 1:00）需首轮游戏实测后定稿平衡。
-4. 26.4.1 `PotionBrewing` 配方注册是否硬编码，第一波实现时确认并决定 hook 点。
-5. 新方块是否需要加入原版 `minecraft:mineable/pickaxe` 之外的兼容标签（如 `needs_stone_tool` 的取舍）。
+| Drop 1 内容 | 原版参照 | Wiki 页面 |
+| --- | --- | --- |
+| 虚晶矿石 / 晶脉预设 | 紫水晶母岩与紫水晶簇、紫水晶块 | https://minecraft.wiki/w/Amethyst_Geode 、 https://minecraft.wiki/w/Amethyst_Cluster |
+| 虚晶块 / 砖 / 雕纹砖 | 紫水晶块、石砖与雕纹石砖、紫珀块 | https://minecraft.wiki/w/Block_of_Amethyst 、 https://minecraft.wiki/w/Chiseled_Stone_Bricks 、 https://minecraft.wiki/w/Purpur_Block |
+| 回响砖 | 紫珀块 / 紫珀柱的灰粉紫细砖 | https://minecraft.wiki/w/Purpur_Block |
+| 虚晶蛙明灯 | 蛙明灯（side/top 朝向贴图，15 级光） | https://minecraft.wiki/w/Froglight |
+| 虚晶簇 | 紫水晶簇 | https://minecraft.wiki/w/Amethyst_Cluster |
+| 回响灵（晶铃水母） | 悦灵（被动小飞行）+ 恼鬼（翼状/受惊散开） | https://minecraft.wiki/w/Allay 、 https://minecraft.wiki/w/Vex |
+| 虚晶蛙 | 温带蛙（FrogModel、吃小岩浆怪产蛙明灯的机制） | https://minecraft.wiki/w/Frog |
+| 虚晶石 / 精虚晶 / 虚晶碎片 | 回响碎片、紫水晶碎片 | https://minecraft.wiki/w/Echo_Shard 、 https://minecraft.wiki/w/Amethyst_Shard |
+| 虚晶望远镜 | 原版望远镜（2× 视距） | https://minecraft.wiki/w/Spyglass |
+| 虚晶矛 | 原版矛（spear 物品组件） | https://minecraft.wiki/w/Spear |
+| 回响之眼 | 末影之眼 | https://minecraft.wiki/w/Eye_of_Ender |
+| 烤紫颂果 / 紫颂果煲 / 紫颂蘑菇炖 | 紫颂果、爆裂紫颂果、蘑菇煲 | https://minecraft.wiki/w/Chorus_Fruit 、 https://minecraft.wiki/w/Mushroom_Stew |
+| 静视之瓶 / 闪现药水 | 药水瓶 | https://minecraft.wiki/w/Potion |
+| 闪现 / 静视图标 | 原版状态效果图标 | https://minecraft.wiki/w/Status_effect |

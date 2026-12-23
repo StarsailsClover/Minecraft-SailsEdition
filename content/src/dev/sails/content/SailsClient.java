@@ -22,9 +22,13 @@ public final class SailsClient {
         EntityRendererProvider<EchoWisp> wispRenderer = context -> new EchoWispRenderer(context);
         EntityRendererProvider<EyeOfEcho> eyeRenderer =
                 context -> new ThrownItemRenderer<>(context, 1.0F, true);
+        EntityRendererProvider<VoidcrystalFrog> frogRenderer =
+                context -> new VoidcrystalFrogRenderer(context);
         Registry.register(BuiltInClientRegistries.ENTITY_RENDERER,
                 Identifier.fromNamespaceAndPath("sails", "echo_wisp"), wispRenderer);
         Registry.register(BuiltInClientRegistries.ENTITY_RENDERER,
                 Identifier.fromNamespaceAndPath("sails", "eye_of_echo"), eyeRenderer);
+        Registry.register(BuiltInClientRegistries.ENTITY_RENDERER,
+                Identifier.fromNamespaceAndPath("sails", "voidcrystal_frog"), frogRenderer);
     }
 }

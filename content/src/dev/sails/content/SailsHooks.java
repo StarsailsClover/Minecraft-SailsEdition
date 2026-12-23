@@ -4,8 +4,10 @@ import net.minecraft.core.Holder;
 import net.minecraft.server.packs.VanillaPackResourcesBuilder;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
+import net.minecraft.world.entity.animal.frog.Frog;
 import net.minecraft.world.entity.monster.Enderman;
 import net.minecraft.world.entity.player.Player;
 
@@ -56,6 +58,17 @@ public final class SailsHooks {
      * as attribute-less during early bootstrap.
      */
     public static boolean hasSupplierSails(EntityType<?> type) {
-        return type == SailsContent.ECHO_WISP || DefaultAttributes.hasSupplier(type);
+        return type == SailsContent.ECHO_WISP
+                || type == SailsContent.VOIDCRYSTAL_FROG
+                || DefaultAttributes.hasSupplier(type);
+    }
+
+    /**
+     * Redirect target for Frog.canEat calls in FrogAttackablesSensor and ShootTongue.
+     * Endermites are added to the frog diet for Voidcrystal Frogs (vanilla frogs also
+     * accept them through the shared predicate, matching the vanilla brain path).
+     */
+    public static boolean canEat(LivingEntity target) {
+        return target.getType() == EntityTypes.ENDERMITE || Frog.canEat(target);
     }
 }

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "sails:block/voidcrystal_froglight_top",
+    "side": "sails:block/voidcrystal_froglight_side"
+  }
+}

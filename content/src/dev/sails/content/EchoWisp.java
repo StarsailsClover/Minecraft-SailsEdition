@@ -53,7 +53,7 @@ public class EchoWisp extends PathfinderMob {
 
     @Override
     public void aiStep() {
-        if (this.level() instanceof ServerLevel serverLevel) {
+        if (!this.isNoAi() && this.level() instanceof ServerLevel serverLevel) {
             this.serverTick(serverLevel);
         }
         super.aiStep();

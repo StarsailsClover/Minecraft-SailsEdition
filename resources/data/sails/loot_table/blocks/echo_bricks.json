@@ -2,17 +2,17 @@
   "type": "minecraft:block",
   "pools": [
     {
+      "rolls": 1,
       "condition": {
         "type": "minecraft:survives_explosion"
       },
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "sails:voidcrystal_lamp"
+          "name": "sails:echo_bricks"
         }
-      ],
-      "rolls": 1
+      ]
     }
   ],
-  "random_sequence": "sails:blocks/voidcrystal_lamp"
+  "random_sequence": "sails:blocks/echo_bricks"
 }

@@ -4,11 +4,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Voidcrystal lamp with gentle end-rod style shimmer particles. */
-public class SailsLampBlock extends Block {
+/** Voidcrystal froglight with gentle end-rod style shimmer particles. */
+public class SailsLampBlock extends RotatedPillarBlock {
     public SailsLampBlock(Properties properties) {
         super(properties);
     }

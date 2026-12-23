@@ -1,12 +1,23 @@
 {
+  "replace": false,
   "values": [
+    "sails:voidcrystal_ore_p0",
+    "sails:voidcrystal_ore_p1",
+    "sails:voidcrystal_ore_p2",
+    "sails:voidcrystal_ore_p3",
+    "sails:voidcrystal_ore_p4",
+    "sails:voidcrystal_ore_p5",
     "sails:voidcrystal_block",
     "sails:voidcrystal_bricks",
     "sails:chiseled_voidcrystal_bricks",
+    "sails:echo_bricks",
+    "sails:voidcrystal_froglight",
+    "sails:voidcrystal_cluster",
     "sails:voidcrystal_brick_stairs",
     "sails:voidcrystal_brick_slab",
     "sails:voidcrystal_brick_wall",
-    "sails:voidcrystal_lamp",
-    "sails:voidcrystal_cluster"
+    "sails:echo_brick_stairs",
+    "sails:echo_brick_slab",
+    "sails:echo_brick_wall"
   ]
 }

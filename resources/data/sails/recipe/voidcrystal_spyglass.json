@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "R": "sails:refined_voidcrystal",
+    "X": "minecraft:copper_ingot"
+  },
+  "pattern": [
+    " R ",
+    " X ",
+    " X "
+  ],
+  "result": {
+    "count": 1,
+    "id": "sails:voidcrystal_spyglass"
+  }
+}

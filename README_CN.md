@@ -8,15 +8,16 @@ Sails Edition 是一个**补丁式分叉**的非官方 Minecraft: Java Edition �
 
 ## 当前状态：`26.4.1-sails.5`
 
-Drop 1「末地回响」第一波基建，通过 MDL 原生 patchset 支持（`mdl.patchset/v1`，需 MDL v26.6.0-alpha.4+）落地：
+Drop 1「末地回响」第一波基建，通过 MDL 原生 patchset 支持（`mdl.patchset/v1`，需 MDL v26.6.0-alpha.4+）落地；最新一层为 **美术 v0.5 Snapshot**（资源迁移至 v0.5，星尘夜紫）：
 
-- **Drop 1 美术 v0.4**（星尘夜紫）：`resources/assets/sails/` 下 14 张原创贴图与 43 个资源 JSON，通过 `resource-copy` 注入；
-- **原创 `content/` 模块**：按 26.4.1（JDK 25）编译，注册 8 个虚晶方块及其 BlockItem、6 个独立物品、`sails:blink` / `sails:still_gaze` 状态效果、`sails:blink` 药水与 `sails:main` 创造标签页（在 BuiltInRegistries freeze 之前注入）；
+- **Drop 1 v0.5 Snapshot**：资源迁移至 v0.5（六预设 `voidcrystal_ore_p0..p5` 64×64 box-UV、储存块 `voidcrystal_block`、`echo_bricks` 及两套砖的楼梯/台阶/墙、`voidcrystal_froglight` 更名替代 `voidcrystal_lamp`），新物品 `voidcrystal`、`refined_voidcrystal`、`voidcrystal_spyglass`（2× 望远镜）、`voidcrystal_spear`（26.4.1 kinetic weapon，强于钻石矛、弱于下界合金矛），29 个配方 / 18 张方块战利品表；**虚晶蛙**（`sails:voidcrystal_frog`，吃末影螨 60 tick 后掉蛙明灯，6000 tick 冷却）、**末影螨新生成**（紫颂树旁自然刷新 + 破坏紫颂方块 25% 触发，`SailsEndermiteSpawn`）与回响灵 v0.5 **晶铃水母模型**（`EchoWispModel`，14 盒体 / 5 组）；
+- **Drop 1 美术 v0.4**（星尘夜紫）基础层：v0.4 贴图与 43 个资源 JSON（现已由上方 v0.5 资源替代），
+- **原创 `content/` 模块**：按 26.4.1（JDK 25）编译，注册虚晶矿石六预设、虚晶块/砖/雕纹砖/回响砖及其楼梯台阶墙、虚晶蛙明灯、虚晶簇、虚晶石/精虚晶/虚晶望远镜/虚晶矛、虚晶蛙与回响之眼等实体，以及 `sails:blink` / `sails:still_gaze` 状态效果、`sails:blink` 药水与 `sails:main` 创造标签页（在 BuiltInRegistries freeze 之前注入）；
 - 数据包资源：方块战利品表、合成/切石/熔炼配方、自定义方块标签、通过 `json-patch` 追加的 `minecraft:mineable/pickaxe` / `minecraft:needs_iron_tool`，以及 `en_us` / `zh_cn` 语言条目；
 - 首个玩法 hook：**静视** 通过 `call-redirect` 静态转发挂接 `Enderman.isBeingStaredBy`（`LivingEntity.isLookingAtMe` → `SailsHooks.isLookingAtMe`），拥有 `sails:still_gaze` 的玩家不会触发末影人注视激怒；
 - 食物、效果与酿造：烤紫颂果（安全随机传送）、紫颂果煲（闪现 0:45）、紫颂蘑菇炖（静视 0:30）、静视之瓶（静视 1:00，返还玻璃瓶），以及 `sails:blink` / `sails:long_blink` 药水与 6 个 26.4.1 数据驱动 `minecraft:brewing` 配方；
 - **闪现** hook：`ServerPlayer.tick()` entry 注入 `SailsBlink.tick(ServerPlayer)`，实现 4 格水平潜行+跳跃位移、黑名单路径检测、落点/区块加载检查、10 刻冷却、末影粒子音效与坠落距离清零；
-- **回响灵**实体（`sails:echo_wisp`）：刷怪蛋、实体战利品表、全亮 Allay 模型渲染器、围绕家园/虚晶簇盘旋 AI、受惊 8–16 格传送（最多 8 次尝试、1.5s 冷却、2s 逃逸）与 8 点生命属性；
+- **回响灵**实体（`sails:echo_wisp`）：刷怪蛋、实体战利品表、全亮渲染器（v0.5 起为原创 `EchoWispModel` 晶铃水母，14 盒体 / 5 组 / 64×64）、围绕家园/虚晶簇盘旋 AI、受惊 8–16 格传送（最多 8 次尝试、1.5s 冷却、2s 逃逸）与 8 点生命属性；
 - **回响之眼**定位物品与不碎裂投掷实体：仅末地可用、消耗虚晶碎片（创造不耗）、查询 `sails:eye_of_echo_locatable` 结构标签、2s 冷却、同一玩家单枚飞行，飞行结束落回地面可拾取；
 - `SailsClient` 在 `BuiltInClientRegistries` 启动时注册客户端渲染器；`DefaultAttributes.getSupplier` hook 在属性 Holder 绑定后为回响灵安装自定义属性；虚晶灯增加 `animateTick` 末地烛粒子；End City 宝箱通过 `json-patch` 追加约 6% 的静视之瓶；
 - `SailsPatcher` 完整实现 **Sails 补丁规范 v3**：可选 `--mappings` ProGuard 映射解析、`class-add`、`hook-inject`、`call-redirect`（同族重定向与静态转发）以及确定性的 RFC 6902 `json-patch`；
