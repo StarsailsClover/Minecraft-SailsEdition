@@ -1,0 +1,50 @@
+{
+  "textures": {
+    "cluster_full": "sails:block/voidcrystal_cluster_full",
+    "particle": "sails:block/voidcrystal_cluster_full"
+  },
+  "elements": [
+    {
+      "name": "plate_full",
+      "from": [
+        -1.2,
+        9.0,
+        6.3
+      ],
+      "to": [
+        14.8,
+        16,
+        7.3
+      ],
+      "rotation": {
+        "origin": [
+          6.8,
+          9.0,
+          6.8
+        ],
+        "axis": "y",
+        "angle": 45.0
+      },
+      "faces": {
+        "north": {
+          "texture": "#cluster_full",
+          "uv": [
+            0,
+            0,
+            16,
+            7
+          ]
+        },
+        "south": {
+          "texture": "#cluster_full",
+          "uv": [
+            0,
+            0,
+            16,
+            7
+          ]
+        }
+      }
+    }
+  ]
+}

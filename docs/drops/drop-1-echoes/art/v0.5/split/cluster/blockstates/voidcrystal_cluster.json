@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "preset=p0": {
+      "model": "sails:block/voidcrystal_cluster_p0"
+    },
+    "preset=p1": {
+      "model": "sails:block/voidcrystal_cluster_p1"
+    },
+    "preset=p2": {
+      "model": "sails:block/voidcrystal_cluster_p2"
+    },
+    "preset=p3": {
+      "model": "sails:block/voidcrystal_cluster_p3"
+    },
+    "preset=p4": {
+      "model": "sails:block/voidcrystal_cluster_p4"
+    }
+  }
+}

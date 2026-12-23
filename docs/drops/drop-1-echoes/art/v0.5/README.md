@@ -4,13 +4,16 @@
 > `resources/`、`patches/` 仍停留在 v0.4 资源接线，v0.5 的 id 迁移与新增物品需由 dev 按
 > `DECISIONS_v0.5h_CN.md` 接入（见文末「接入待办」）。
 > 色系：**星尘夜紫（v0.4 既定 B 案，`palette.json` 未改）**。
+>
+> **v0.5g-split（最新）**：虚晶矿石与虚晶簇已拆成两个方块 —— 矿石 = 标准 16³ 满方块（6 套顶面晶脉贴图），虚晶簇 = 独立方块（模型只含立板，仅可附于矿石顶面，p5 无簇）。**给 dev 直接接入的模型 / 贴图 / blockstate 在 `split/`，先读 `split/README.md`。** 下文 `blocks/voidcrystal_ore_p0..p5.png` 合体 atlas 仅作 Blockbench 预览留档。
 
 ## 内容一览
 
 | 目录 | 内容 |
 | --- | --- |
-| `blocks/voidcrystal_ore_p0..p5.png` | 虚晶矿石（原 `voidcrystal_block` 改名 `voidcrystal_ore`）六套顶面晶脉预设的独立 64×64 atlas（box-UV：基座 64×25 + 晶簇板） |
-| `blocks/presets_atlas.png` · `presets.json` | 六预设合并 atlas（256×128，3×2 个 64×48 tile）+ 元数据（权重、stroke 脉像素、立板参数） |
+| `split/` | **拆分布局（dev 接入用）**：`split/ore/`（标准 16³ 满方块 ×6 preset 的贴图 / 模型 / blockstate）、`split/cluster/`（独立方块虚晶簇 p0–p4 仅立板模型 / sprite 贴图 / blockstate）、`split/geometry.json`（立板几何 + 附着规则）、`split/README.md`（接入说明） |
+| `blocks/voidcrystal_ore_p0..p5.png` | 【留档·合体预览】虚晶矿石 + 晶簇的 modded_entity 预览 atlas（矿基座 16×9×16 + 立板），不作为游戏内方块模型用 |
+| `blocks/presets_atlas.png` · `presets.json` | 【留档】六预设合并预览 atlas（256×128）+ 元数据（权重、stroke 脉像素、plates 几何数据源） |
 | `blocks/voidcrystal_ore_top_p0..p5.png` | 各预设 16×16 世界顶视（用于图鉴 / 示意） |
 | `blocks/voidcrystal_block.png` | **真·虚晶块**（虚晶石合成的储存块），16×16；紫水晶块织体重映射星尘夜紫 |
 | `blocks/voidcrystal_bricks.png` | 虚晶砖，8px 大砖（方案 b），星尘夜紫 |
@@ -24,8 +27,8 @@
 | `items/voidcrystal_spear.png` · `voidcrystal_spear_in_hand.png` | 虚晶矛 16×16 + 持握 32×32 |
 | `entity/echo_wisp.png` | 回响灵 v0.5「晶铃水母」64×64 贴图（不再沿用悦灵骨架换色：钟罩 + 裙瓣 + 晶核 + 垂丝，64×64 box-UV 14 盒体 / 5 组；几何见 `preview/v05_echo_wisp.png` 说明） |
 | `entity/voidcrystal_frog.png` | 虚晶蛙 48×48 贴图（原版 `frog_temperate` 盒式 UV 重染星尘夜紫；FrogModel 几何全复用） |
-| `compendium/Drop1_末地回响图鉴_v0.5.png` | 白底图鉴（1920 px 宽） |
-| `preview/` | 预览板：v05g 六预设、v05h 新美术、v05i 虚晶蛙、回响灵、v0.5 物品重做、六张对齐示意 |
+| `compendium/Drop1_末地回响图鉴_v0.5.png` | 白底图鉴（1920 px 宽，含独立虚晶簇方块条目） |
+| `preview/` | 预览板：v05g 六预设、**v05g_split_ore_cluster（拆分后的矿石本体 / 独立晶簇 / 合成俯视）**、v05h 新美术、v05i 虚晶蛙、回响灵、v0.5 物品重做、六张对齐示意 |
 | `scripts/` | 生成器留档（`blocks_v05g.py`、`gen_v05h.py`、`frog_rec.py`、`compose_compendium.py` 等；原路径为 MCSE-Art 工作区结构，移入仓后需按 README 调整 REF 路径再运行） |
 | `DECISIONS_v0.5h_CN.md` | 命名 / 配方 / 色板 / 机制决策记录（v0.5 定稿依据） |
 
@@ -35,7 +38,7 @@
 
 | v0.4 资源 | v0.5 迁移 |
 | --- | --- |
-| `voidcrystal_block`（矿基座＋晶簇复合块） | → 改名 **`voidcrystal_ore`**（六预设 id：`voidcrystal_ore_p0..p5`；随机 / 权重：p0 30 / p1 25 / p2 25 / p3 12 / p4 15 / p5 18） |
+| v0.4 `voidcrystal_block`（矿基座＋晶簇） | → 拆成两个方块：**`voidcrystal_ore`**（矿石本体，标准满方块，blockstate `preset=p0..p5`，仅顶面贴图不同）+ **`voidcrystal_cluster`**（独立方块 + 独立物品，模型只含立板，blockstate `preset=p0..p4`，仅可附于矿石顶面；p5 无簇）。资源见 `split/`。权重：p0 30 / p1 25 / p2 25 / p3 12 / p4 15 / p5 18 |
 | `voidcrystal_block`（新） | 真·储存块（虚晶石合成），纹理见 `blocks/voidcrystal_block.png` |
 | `voidcrystal_bricks` / `chiseled_voidcrystal_bricks` | 贴图替换为 v0.5（8px 大砖 / 新雕纹）；楼梯 / 台阶 / 墙仍复用 `voidcrystal_bricks` |
 | 新增 `echo_bricks` | 回响砖；楼梯 / 台阶 / 墙（切石机）同样复用 `echo_bricks` 贴图 |
@@ -55,6 +58,7 @@
 ## 接入待办（dev）
 
 - [ ] `resources/` 贴图、items、blockstates、models 更新到 v0.5（新增 id 注册 / 名字改绑 / 回响砖与两种砖的楼梯、台阶、墙）
+- [ ] **虚晶矿石 / 虚晶簇拆分接入**：按 `split/README.md` 用 `split/ore/*` 与 `split/cluster/*`（标准满方块矿石 6 preset + 仅立板的虚晶簇 5 preset、附着规则）；旧的 `blockstates/voidcrystal_cluster.json`（facing 六向 cross 模型）与 `models/block/voidcrystal_cluster.json`（cross）替换为新模型
 - [ ] `patches/client.patch` `resource-copy` 增补新文件、移除旧 `voidcrystal_lamp` 等改名项
 - [ ] 配方 / 战利品 / 语言文件（zh_cn / en_us）
 - [ ] 内容模块注册：`voidcrystal_frog`（FrogModel / 吃末影螨掉落蛙明灯 AI）、末影螨新生成、虚晶望远镜 2× 倍率、虚晶矛属性

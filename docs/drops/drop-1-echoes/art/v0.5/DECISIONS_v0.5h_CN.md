@@ -16,7 +16,8 @@
 
 | 中文名 | 新 id | 说明 |
 | --- | --- | --- |
-| 虚晶矿石 | `voidcrystal_ore` | **原 `voidcrystal_block`（矿基座＋晶簇复合块）改名而来**；沿用 v0.5g 六预设，贴图不变，仅 id / 文件名迁移（`voidcrystal_ore_p0..p5`）。挖掘直接掉落**虚晶石**。 |
+| 虚晶矿石 | `voidcrystal_ore` | **标准 16³ 满方块**；原 `voidcrystal_block` 改名并拆出晶簇。六套预设只是顶面晶脉贴图不同（blockstate `preset=p0..p5` → `sails:block/voidcrystal_ore_pX`，顶面 `voidcrystal_ore_pX_top.png` + 侧面/底面 `voidcrystal_ore_side.png`）。挖掘直接掉落**虚晶石**。 |
+| 虚晶簇（方块） | `voidcrystal_cluster` | **独立方块 + 独立物品**（不再是矿石模型的一部分）。模型只含晶簇立板（p0–p4 共 5 个模型；p5 无簇），没有 facing，只能附在 `voidcrystal_ore` 顶面且 `preset` 与下方矿石一致；矿石被破坏 / 预设变更时掉落。数据与模型见 `split/cluster/`。 |
 | 虚晶块（真·储存块） | `voidcrystal_block` | 新增，虚晶石合成的储存块。紫水晶块织体重映射到**星尘夜紫**色阶，区别于原版紫水晶的高饱和洋紫。 |
 | 虚晶石 | `voidcrystal`（物品） | 新物品，**挖掘虚晶矿石直接掉落**。切面宝石形，16×16。 |
 | 精虚晶 | `refined_voidcrystal`（物品） | 新物品，**虚晶石烧制提纯所得**；用于虚晶望远镜。细长棱柱 + 回响青冷光芯 + 小星芒。 |

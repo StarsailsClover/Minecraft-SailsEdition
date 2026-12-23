@@ -1,0 +1,50 @@
+{
+  "textures": {
+    "cluster_mini": "sails:block/voidcrystal_cluster_mini",
+    "particle": "sails:block/voidcrystal_cluster_mini"
+  },
+  "elements": [
+    {
+      "name": "plate_mini",
+      "from": [
+        9.667,
+        11.0,
+        4.333
+      ],
+      "to": [
+        14.667,
+        16,
+        5.333
+      ],
+      "rotation": {
+        "origin": [
+          12.167,
+          11.0,
+          4.833
+        ],
+        "axis": "y",
+        "angle": -45.0
+      },
+      "faces": {
+        "north": {
+          "texture": "#cluster_mini",
+          "uv": [
+            0,
+            0,
+            5,
+            5
+          ]
+        },
+        "south": {
+          "texture": "#cluster_mini",
+          "uv": [
+            0,
+            0,
+            5,
+            5
+          ]
+        }
+      }
+    }
+  ]
+}

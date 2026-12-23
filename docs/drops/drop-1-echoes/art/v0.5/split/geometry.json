@@ -1,0 +1,153 @@
+{
+ "units": "block-model units (0..16, y up); cx/cz in world pixels (east=+x, south=+z)",
+ "notes": {
+  "ore": "standard 16^3 cube; top face world-view texture = voidcrystal_ore_pX_top.png; sides/bottom = voidcrystal_ore_side.png",
+  "cluster": "plates only, never contains the ore base. Plate box: from [cx-len/2, y0, cz-0.5] to [cx+len/2, 16, cz+0.5]; rotation about Y by 'rot' around origin [cx, y0, cz]; north+south faces use sprite texture with uv [0,0,w,h]",
+  "attachment": "cluster can only exist on top of voidcrystal_ore; its preset must equal the ore's preset; p5 has no cluster; ore preset change / ore removed -> drop cluster",
+  "sprites": {
+   "full": [
+    16,
+    7
+   ],
+   "half": [
+    8,
+    7
+   ],
+   "mini": [
+    5,
+    5
+   ]
+  }
+ },
+ "presets": [
+  {
+   "preset": "p0",
+   "name": "原脉 · 双枝",
+   "en": "original twin-arm",
+   "weight": 30,
+   "ore_model": "sails:block/voidcrystal_ore_p0",
+   "cluster_model": "sails:block/voidcrystal_cluster_p0",
+   "plates": [
+    {
+     "kind": "full",
+     "w": 16,
+     "h": 7,
+     "len": 16.0,
+     "y0": 9.0,
+     "cx": 6.938,
+     "cz": 8.063,
+     "rot": -45.0
+    },
+    {
+     "kind": "half",
+     "w": 8,
+     "h": 7,
+     "len": 8.0,
+     "y0": 9.0,
+     "cx": 4.5,
+     "cz": 12.0,
+     "rot": 45.0
+    }
+   ]
+  },
+  {
+   "preset": "p1",
+   "name": "单斜 · 通贯",
+   "en": "single long vein",
+   "weight": 25,
+   "ore_model": "sails:block/voidcrystal_ore_p1",
+   "cluster_model": "sails:block/voidcrystal_cluster_p1",
+   "plates": [
+    {
+     "kind": "full",
+     "w": 16,
+     "h": 7,
+     "len": 16.0,
+     "y0": 9.0,
+     "cx": 6.938,
+     "cz": 8.063,
+     "rot": -45.0
+    }
+   ]
+  },
+  {
+   "preset": "p2",
+   "name": "反斜 · 通贯",
+   "en": "mirrored diagonal",
+   "weight": 25,
+   "ore_model": "sails:block/voidcrystal_ore_p2",
+   "cluster_model": "sails:block/voidcrystal_cluster_p2",
+   "plates": [
+    {
+     "kind": "full",
+     "w": 16,
+     "h": 7,
+     "len": 16.0,
+     "y0": 9.0,
+     "cx": 6.8,
+     "cz": 6.8,
+     "rot": 45.0
+    }
+   ]
+  },
+  {
+   "preset": "p3",
+   "name": "双斜 · 十字",
+   "en": "crossing veins",
+   "weight": 12,
+   "ore_model": "sails:block/voidcrystal_ore_p3",
+   "cluster_model": "sails:block/voidcrystal_cluster_p3",
+   "plates": [
+    {
+     "kind": "full",
+     "w": 16,
+     "h": 7,
+     "len": 16.0,
+     "y0": 9.0,
+     "cx": 6.938,
+     "cz": 8.063,
+     "rot": -45.0
+    },
+    {
+     "kind": "full",
+     "w": 16,
+     "h": 7,
+     "len": 16.0,
+     "y0": 9.0,
+     "cx": 6.8,
+     "cz": 6.8,
+     "rot": 45.0
+    }
+   ]
+  },
+  {
+   "preset": "p4",
+   "name": "偏角 · 小簇",
+   "en": "offset short vein",
+   "weight": 15,
+   "ore_model": "sails:block/voidcrystal_ore_p4",
+   "cluster_model": "sails:block/voidcrystal_cluster_p4",
+   "plates": [
+    {
+     "kind": "mini",
+     "w": 5,
+     "h": 5,
+     "len": 5.0,
+     "y0": 11.0,
+     "cx": 12.167,
+     "cz": 4.833,
+     "rot": -45.0
+    }
+   ]
+  },
+  {
+   "preset": "p5",
+   "name": "素面 · 隐脉",
+   "en": "plain cap, no vein",
+   "weight": 18,
+   "ore_model": "sails:block/voidcrystal_ore_p5",
+   "cluster_model": null,
+   "plates": []
+  }
+ ]
+}

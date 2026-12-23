@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "preset=p0": {
+      "model": "sails:block/voidcrystal_ore_p0"
+    },
+    "preset=p1": {
+      "model": "sails:block/voidcrystal_ore_p1"
+    },
+    "preset=p2": {
+      "model": "sails:block/voidcrystal_ore_p2"
+    },
+    "preset=p3": {
+      "model": "sails:block/voidcrystal_ore_p3"
+    },
+    "preset=p4": {
+      "model": "sails:block/voidcrystal_ore_p4"
+    },
+    "preset=p5": {
+      "model": "sails:block/voidcrystal_ore_p5"
+    }
+  }
+}
