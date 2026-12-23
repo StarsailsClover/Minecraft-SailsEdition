@@ -1,0 +1,498 @@
+{
+ "entity": "echo_wisp",
+ "model": "Echo Wisp v0.5b - Chime Jelly + body master bone (v0.6 anim rig)",
+ "texture": {
+  "file": "echo_wisp_v05b.png",
+  "size": [
+   64,
+   64
+  ],
+  "uv": [
+   64,
+   64
+  ],
+  "box_uv": true
+ },
+ "coordinate_space": "Blockbench editor coordinates: x east(+)/west(-), y up, z south(+)/north(-); rotation in degrees (Euler XYZ, around bone origin); position in model units (offset added to bone origin); scale multiplier.",
+ "rig": {
+  "root": "root",
+  "bones": [
+   {
+    "name": "bell",
+    "parent": "body",
+    "origin": [
+     0,
+     10,
+     0
+    ]
+   },
+   {
+    "name": "skirt",
+    "parent": "body",
+    "origin": [
+     0,
+     8.5,
+     0
+    ]
+   },
+   {
+    "name": "core",
+    "parent": "body",
+    "origin": [
+     0,
+     6,
+     0
+    ]
+   },
+   {
+    "name": "chime",
+    "parent": "body",
+    "origin": [
+     0,
+     3.5,
+     0
+    ]
+   },
+   {
+    "name": "tendrils",
+    "parent": "body",
+    "origin": [
+     0,
+     6,
+     0
+    ]
+   },
+   {
+    "name": "body",
+    "parent": "root",
+    "origin": [
+     0,
+     6,
+     0
+    ]
+   }
+  ],
+  "cubes_by_bone": {
+   "null": [
+    {
+     "name": "dome_top",
+     "from": [
+      -1.5,
+      10.5,
+      -1.5
+     ],
+     "to": [
+      1.5,
+      11.5,
+      1.5
+     ],
+     "origin": [
+      0,
+      10.5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "uv_offset": [
+      0,
+      0
+     ]
+    },
+    {
+     "name": "dome_mid",
+     "from": [
+      -2.5,
+      8.5,
+      -2.5
+     ],
+     "to": [
+      2.5,
+      10.5,
+      2.5
+     ],
+     "origin": [
+      0,
+      8.5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "uv_offset": [
+      0,
+      8
+     ]
+    },
+    {
+     "name": "skirt_front",
+     "from": [
+      -2.5,
+      5.5,
+      2.5
+     ],
+     "to": [
+      2.5,
+      8.5,
+      3.5
+     ],
+     "origin": [
+      0,
+      8.5,
+      3
+     ],
+     "rotation": [
+      -7,
+      0,
+      0
+     ],
+     "uv_offset": [
+      0,
+      16
+     ]
+    },
+    {
+     "name": "skirt_back",
+     "from": [
+      -2.5,
+      5.5,
+      -3.5
+     ],
+     "to": [
+      2.5,
+      8.5,
+      -2.5
+     ],
+     "origin": [
+      0,
+      8.5,
+      -3
+     ],
+     "rotation": [
+      7,
+      0,
+      0
+     ],
+     "uv_offset": [
+      12,
+      16
+     ]
+    },
+    {
+     "name": "skirt_left",
+     "from": [
+      -3.5,
+      5.5,
+      -2.5
+     ],
+     "to": [
+      -2.5,
+      8.5,
+      2.5
+     ],
+     "origin": [
+      -3,
+      8.5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      -7
+     ],
+     "uv_offset": [
+      24,
+      16
+     ]
+    },
+    {
+     "name": "skirt_right",
+     "from": [
+      2.5,
+      5.5,
+      -2.5
+     ],
+     "to": [
+      3.5,
+      8.5,
+      2.5
+     ],
+     "origin": [
+      3,
+      8.5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      7
+     ],
+     "uv_offset": [
+      36,
+      16
+     ]
+    },
+    {
+     "name": "core",
+     "from": [
+      -1.5,
+      4.5,
+      -1.5
+     ],
+     "to": [
+      1.5,
+      7.5,
+      1.5
+     ],
+     "origin": [
+      0,
+      6,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "uv_offset": [
+      48,
+      8
+     ]
+    },
+    {
+     "name": "connector",
+     "from": [
+      -0.5,
+      3.5,
+      -0.5
+     ],
+     "to": [
+      0.5,
+      4.5,
+      0.5
+     ],
+     "origin": [
+      0,
+      4.5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "uv_offset": [
+      48,
+      20
+     ]
+    },
+    {
+     "name": "chime_bell",
+     "from": [
+      -1,
+      1.5,
+      -1
+     ],
+     "to": [
+      1,
+      3.5,
+      1
+     ],
+     "origin": [
+      0,
+      3.5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "uv_offset": [
+      48,
+      28
+     ]
+    },
+    {
+     "name": "bead",
+     "from": [
+      -0.5,
+      0.5,
+      -0.5
+     ],
+     "to": [
+      0.5,
+      1.5,
+      0.5
+     ],
+     "origin": [
+      0,
+      1.5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "uv_offset": [
+      56,
+      20
+     ]
+    },
+    {
+     "name": "tendril_bl",
+     "from": [
+      -2.5,
+      1,
+      -2.5
+     ],
+     "to": [
+      -1.5,
+      6,
+      -1.5
+     ],
+     "origin": [
+      -2,
+      6,
+      -2
+     ],
+     "rotation": [
+      9,
+      0,
+      -9
+     ],
+     "uv_offset": [
+      0,
+      28
+     ]
+    },
+    {
+     "name": "tendril_br",
+     "from": [
+      1.5,
+      2,
+      -2.5
+     ],
+     "to": [
+      2.5,
+      6,
+      -1.5
+     ],
+     "origin": [
+      2,
+      6,
+      -2
+     ],
+     "rotation": [
+      9,
+      0,
+      9
+     ],
+     "uv_offset": [
+      4,
+      28
+     ]
+    },
+    {
+     "name": "tendril_fl",
+     "from": [
+      -2.5,
+      2,
+      1.5
+     ],
+     "to": [
+      -1.5,
+      6,
+      2.5
+     ],
+     "origin": [
+      -2,
+      6,
+      2
+     ],
+     "rotation": [
+      -9,
+      0,
+      -9
+     ],
+     "uv_offset": [
+      8,
+      28
+     ]
+    },
+    {
+     "name": "tendril_fr",
+     "from": [
+      1.5,
+      1,
+      1.5
+     ],
+     "to": [
+      2.5,
+      6,
+      2.5
+     ],
+     "origin": [
+      2,
+      6,
+      2
+     ],
+     "rotation": [
+      -9,
+      0,
+      9
+     ],
+     "uv_offset": [
+      12,
+      28
+     ]
+    }
+   ]
+  }
+ },
+ "animations": {
+  "idle": {
+   "name": "animation.idle",
+   "length": 2.4,
+   "loop": "loop",
+   "bones": {}
+  },
+  "fly": {
+   "name": "animation.fly",
+   "length": 1.2,
+   "loop": "loop",
+   "bones": {}
+  },
+  "startle": {
+   "name": "animation.startle",
+   "length": 0.7,
+   "loop": "once",
+   "bones": {}
+  }
+ },
+ "playback": {
+  "idle": {
+   "length_s": 2.4,
+   "loop": true,
+   "ticks": 48,
+   "use": "default hover / ambient near ore cluster"
+  },
+  "fly": {
+   "length_s": 1.2,
+   "loop": true,
+   "ticks": 24,
+   "use": "moving / fleeing glide; lean forward, tendrils & chime trail"
+  },
+  "startle": {
+   "length_s": 0.7,
+   "loop": false,
+   "ticks": 14,
+   "use": "triggered on player approach (4 blocks) / hit before teleport; compress 0.00-0.10s, burst up 0.10-0.24s, settle 0.42-0.70s"
+  }
+ }
+}
