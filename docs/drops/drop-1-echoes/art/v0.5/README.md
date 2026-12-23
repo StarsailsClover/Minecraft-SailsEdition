@@ -1,0 +1,61 @@
+# Drop 1 "末地回响 Echoes of the Void" — 美术 v0.5 资源包（整理入库版）
+
+> 状态：**美术定稿 v0.5（staging）**。本目录是给 dev / 打包用的完整 v0.5 美术素材与预览；
+> `resources/`、`patches/` 仍停留在 v0.4 资源接线，v0.5 的 id 迁移与新增物品需由 dev 按
+> `DECISIONS_v0.5h_CN.md` 接入（见文末「接入待办」）。
+> 色系：**星尘夜紫（v0.4 既定 B 案，`palette.json` 未改）**。
+
+## 内容一览
+
+| 目录 | 内容 |
+| --- | --- |
+| `blocks/voidcrystal_ore_p0..p5.png` | 虚晶矿石（原 `voidcrystal_block` 改名 `voidcrystal_ore`）六套顶面晶脉预设的独立 64×64 atlas（box-UV：基座 64×25 + 晶簇板） |
+| `blocks/presets_atlas.png` · `presets.json` | 六预设合并 atlas（256×128，3×2 个 64×48 tile）+ 元数据（权重、stroke 脉像素、立板参数） |
+| `blocks/voidcrystal_ore_top_p0..p5.png` | 各预设 16×16 世界顶视（用于图鉴 / 示意） |
+| `blocks/voidcrystal_block.png` | **真·虚晶块**（虚晶石合成的储存块），16×16；紫水晶块织体重映射星尘夜紫 |
+| `blocks/voidcrystal_bricks.png` | 虚晶砖，8px 大砖（方案 b），星尘夜紫 |
+| `blocks/chiseled_voidcrystal_bricks.png` | 雕纹虚晶砖，方框浮雕 + 四芒星 |
+| `blocks/echo_bricks.png` | 回响砖，十六进制**沿用 v0.5 首版定稿的 A·砖**（紫珀系灰粉紫 4px 细砖，`work/v05/final/v05_echo_bricks.png` 原文件） |
+| `blocks/voidcrystal_froglight_side.png` · `_top.png` | 虚晶蛙明灯（原「虚晶灯」更名，id 建议 `voidcrystal_froglight`），B 蛙明灯式 side / top，orientable |
+| `items/eye_of_echo.png` · `void_shard.png` · `voidcrystal_cluster.png` · `roasted_chorus_fruit.png` | v0.5 物品重做（声波晶珠 / 棱刃碎片 / 三棱晶柱簇 / 焦裂果） |
+| `items/voidcrystal.png` | 虚晶石（挖掘虚晶矿石掉落；切面宝石形） |
+| `items/refined_voidcrystal.png` | 精虚晶（虚晶石烧制提纯；细长棱柱 + 冷光芯） |
+| `items/voidcrystal_spyglass.png` · `_spyglass_model.png` | 虚晶望远镜 + 使用时的镜筒叠层（视距原版 2×） |
+| `items/voidcrystal_spear.png` · `voidcrystal_spear_in_hand.png` | 虚晶矛 16×16 + 持握 32×32 |
+| `entity/echo_wisp.png` | 回响灵 v0.5「晶铃水母」64×64 贴图（不再沿用悦灵骨架换色：钟罩 + 裙瓣 + 晶核 + 垂丝，64×64 box-UV 14 盒体 / 5 组；几何见 `preview/v05_echo_wisp.png` 说明） |
+| `entity/voidcrystal_frog.png` | 虚晶蛙 48×48 贴图（原版 `frog_temperate` 盒式 UV 重染星尘夜紫；FrogModel 几何全复用） |
+| `compendium/Drop1_末地回响图鉴_v0.5.png` | 白底图鉴（1920 px 宽） |
+| `preview/` | 预览板：v05g 六预设、v05h 新美术、v05i 虚晶蛙、回响灵、v0.5 物品重做、六张对齐示意 |
+| `scripts/` | 生成器留档（`blocks_v05g.py`、`gen_v05h.py`、`frog_rec.py`、`compose_compendium.py` 等；原路径为 MCSE-Art 工作区结构，移入仓后需按 README 调整 REF 路径再运行） |
+| `DECISIONS_v0.5h_CN.md` | 命名 / 配方 / 色板 / 机制决策记录（v0.5 定稿依据） |
+
+未在本目录重复收录的（继续沿用 v0.4，见 `resources/assets/sails/`）：静视之瓶、紫颂果煲、紫颂蘑菇炖、静视 / 闪现图标。
+
+## 与 v0.4 `resources/` 的 id 映射（dev 接入要点）
+
+| v0.4 资源 | v0.5 迁移 |
+| --- | --- |
+| `voidcrystal_block`（矿基座＋晶簇复合块） | → 改名 **`voidcrystal_ore`**（六预设 id：`voidcrystal_ore_p0..p5`；随机 / 权重：p0 30 / p1 25 / p2 25 / p3 12 / p4 15 / p5 18） |
+| `voidcrystal_block`（新） | 真·储存块（虚晶石合成），纹理见 `blocks/voidcrystal_block.png` |
+| `voidcrystal_bricks` / `chiseled_voidcrystal_bricks` | 贴图替换为 v0.5（8px 大砖 / 新雕纹）；楼梯 / 台阶 / 墙仍复用 `voidcrystal_bricks` |
+| 新增 `echo_bricks` | 回响砖；楼梯 / 台阶 / 墙（切石机）同样复用 `echo_bricks` 贴图 |
+| `voidcrystal_lamp` | 更名 **`voidcrystal_froglight`**（虚晶蛙明灯），orientable（side/top），亮度 15，**不再工作台合成，由虚晶蛙吃末影螨产出** |
+| 新物品 | `voidcrystal`（虚晶石）、`refined_voidcrystal`（精虚晶）、`voidcrystal_spyglass`（+model）、`voidcrystal_spear`（+in_hand） |
+| 新生物 | `voidcrystal_frog`（虚晶蛙，48×48，原版 FrogModel）；回响灵 v0.5 为 64×64 自建骨架（若 dev 暂用原版 AllayModel，请先与美术确认回退 v0.4 贴图） |
+| 替换贴图 | `eye_of_echo`、`void_shard`、`voidcrystal_cluster`、`roasted_chorus_fruit` 替换为 v0.5 版 |
+
+### 配方 / 机制（详见 `DECISIONS_v0.5h_CN.md`）
+
+- 挖掘虚晶矿石 → 掉落**虚晶石**；**虚晶石 →（烧制）→ 精虚晶**；**精虚晶 + 原版望远镜配方 → 虚晶望远镜（原版 2×）**
+- **虚晶簇 + 原版「矛」通用配方 → 虚晶矛**
+- **虚晶石 → 虚晶块**；**虚晶块 ×4（2×2）→ 虚晶砖 ×1**；**虚晶块 ×2 + 下界砖 ×2 → 回响砖 ×1**
+- 虚晶砖 / 回响砖：切石机只做 **楼梯 / 台阶 / 墙**
+- **虚晶蛙吃下末影螨 → 片刻后掉落 1 个虚晶蛙明灯**；末影螨新生成：紫颂树旁玩家活动 → 低权重生成；挖掘紫颂树 → 中权重刷新
+
+## 接入待办（dev）
+
+- [ ] `resources/` 贴图、items、blockstates、models 更新到 v0.5（新增 id 注册 / 名字改绑 / 回响砖与两种砖的楼梯、台阶、墙）
+- [ ] `patches/client.patch` `resource-copy` 增补新文件、移除旧 `voidcrystal_lamp` 等改名项
+- [ ] 配方 / 战利品 / 语言文件（zh_cn / en_us）
+- [ ] 内容模块注册：`voidcrystal_frog`（FrogModel / 吃末影螨掉落蛙明灯 AI）、末影螨新生成、虚晶望远镜 2× 倍率、虚晶矛属性
+- [ ] 回响灵 v0.5 晶铃水母为新骨盒模型（14 盒体 / 5 组），需 dev 在客户端建模型并挂到 `echo_wisp` 渲染器
