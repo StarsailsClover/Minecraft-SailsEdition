@@ -196,3 +196,28 @@
 3. 食物与效果时长（0:45 / 0:30 / 1:00）需首轮游戏实测后定稿平衡。
 4. 26.4.1 `PotionBrewing` 配方注册是否硬编码，第一波实现时确认并决定 hook 点。
 5. 新方块是否需要加入原版 `minecraft:mineable/pickaxe` 之外的兼容标签（如 `needs_stone_tool` 的取舍）。
+
+---
+
+## 12. 美术参照（原版对应物）
+
+> 原则：不直接复刻原版贴图，只借用其体量、配色与渲染风格；新内容沿用 Minecraft 像素贴图规范（16×16 方块贴图、手部/掉落物模型风格与末地配色）。最终贴图由内容模块自绘。
+
+| Drop 1 内容 | 原版参照 | Wiki 页面 |
+| --- | --- | --- |
+| 星陨遗迹（残破紫珀 + 末地石砖 + 紫颂果） | 末地城（含末地船）：整体轮廓、塔楼与桥段 | https://minecraft.wiki/w/End_City |
+| 星陨遗迹（台基与建筑） | 末地石砖、紫珀块、紫珀柱 | https://minecraft.wiki/w/End_Stone_Bricks 、 https://minecraft.wiki/w/Purpur_Block |
+| 虚晶簇 | 紫水晶簇（晶簇剪影、多面晶体感） | https://minecraft.wiki/w/Amethyst_Cluster |
+| 虚晶块 / 砖 / 雕纹砖 | 紫珀块、石砖与雕纹石砖 | https://minecraft.wiki/w/Purpur_Block 、 https://minecraft.wiki/w/Chiseled_Stone_Bricks |
+| 虚晶灯 | 海晶灯（15 级光 + 中心亮、边缘暗的发光体） | https://minecraft.wiki/w/Sea_Lantern |
+| 虚晶粒子氛围 | 末地烛的白色末地粒子 | https://minecraft.wiki/w/End_Rod |
+| 回响灵 | 恼鬼（小型方块飞行体 + 翼状结构）、悦灵（被动发光型小飞行生物） | https://minecraft.wiki/w/Vex 、 https://minecraft.wiki/w/Allay |
+| 虚晶碎片 | 回响碎片（深青/紫配色与碎片剪影）、紫水晶碎片 | https://minecraft.wiki/w/Echo_Shard 、 https://minecraft.wiki/w/Amethyst_Shard |
+| 回响之眼 | 末影之眼（圆形眼状图标、抛出后飞向结构的实体） | https://minecraft.wiki/w/Eye_of_Ender |
+| 末影人受惊/传送粒子 | 末影人传送粒子 | https://minecraft.wiki/w/Enderman |
+| 烤紫颂果 | 紫颂果（生紫颂）与爆裂紫颂果（烤制后质感） | https://minecraft.wiki/w/Chorus_Fruit |
+| 紫颂果煲 / 紫颂蘑菇炖 | 蘑菇煲/兔肉煲（碗装食物图标与手持模型） | https://minecraft.wiki/w/Mushroom_Stew 、 https://minecraft.wiki/w/Rabbit_Stew |
+| 静视之瓶 / 闪现药水 | 药水瓶（玻璃瓶 + 液体色 + 软木塞） | https://minecraft.wiki/w/Potion |
+| 闪现 / 静视效果图标 | 原版状态效果图标风格（32×32? 以 26.4.1 资源路径为准） | https://minecraft.wiki/w/Status_effect |
+
+> 备注：末地城结构、方块与物品图标均可从 Minecraft Wiki 对应页面获取（或从本地正版 jar 资源中提取 16×16 贴图作参照，仅用于对照，不入库）。

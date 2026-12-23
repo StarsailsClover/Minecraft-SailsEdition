@@ -11,8 +11,8 @@
 
 | Drop | 代号 | 主题 | 主要内容 | 依赖的 v3 能力 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| Drop 1 | 末地回响 Echoes of the Void | 被遗忘的末地 | 星陨遗迹、虚晶石方块组、回响灵、回响之眼；新食物（烤紫颂果 / 紫颂果煲 / 紫颂蘑菇炖）、闪现、静视 | 类注入与注册 hook、`call-redirect` 静态转发、`json-patch` | 设计稿已定（见 `docs/drops/drop-1-echoes/`） |
-| Drop 2 | 龙之再临 | 龙战革新 | 龙战第二阶段、龙裔、龙鳞装备 | 更多方法级 hook | 待立项 |
+| Drop 1 | 末地回响 Echoes of the Void | 被遗忘的末地 | 星陨遗迹、虚晶石方块组、回响灵、回响之眼；新食物（烤紫颂果 / 紫颂果煲 / 紫颂蘑菇炖）、闪现、静视 | 类注入与注册 hook、`call-redirect` 静态转发、`json-patch` | 已发布（`26.4.1-sails.5`） |
+| Drop 2 | 龙之再临 Dragon's Return | 龙战革新与龙鳞装备 | 龙冢结构、龙骨石方块组、龙裔、龙鳞套、再临之龙三阶段 Boss | `hook-inject`（实体 tick / 玩家 tick）、`call-redirect`、`json-patch` | 提案与设计稿 v1.0 已定稿，任务见 `TASKS_CN.md` |
 | Drop 3 | 新末地群系 | 外岛生态 | 新末地群系与地貌 | 改 `TheEndBiomeSource` 世界生成代码 | 待立项 |
 
 ## 备选池
