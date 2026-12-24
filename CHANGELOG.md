@@ -98,6 +98,37 @@ All notable changes to Minecraft Sails Edition are documented in this file.
     launch stretch frames and teleport at step 6 (3,7 → -1.22,6.31). Silk touch
     copy_state was validated offline only, not with an enchanted tool in-game.
 
+### Changed — 2026-12-24 (creative tab de-modularization, Phase 1)
+
+- **No version bump** (still `26.4.1-sails.5`): merged Sails Edition blocks and
+  items into the vanilla creative tabs instead of exposing a separate
+  `sails:main` tab.
+  - Removed `sails:main` registration, deleted
+    `net/minecraft/world/item/SailsCreativeTabGenerator`, and removed the
+    `itemGroup.sails.main` language entry from `en_us` / `zh_cn`.
+  - Added `dev.sails.content.SailsCreativeIntegration.onBuildContents`, injected
+    at `CreativeModeTab.buildContents(ItemDisplayParameters)` `before-return`.
+    It appends items to the mutable `getDisplayItems()` and
+    `getSearchTabDisplayItems()` collections of vanilla (`minecraft:`) tabs only:
+    `building_blocks` 10, `natural_blocks` 2, `functional_blocks` 1,
+    `tools_and_utilities` 2, `combat` 1, `food_and_drinks` 4, `ingredients` 3,
+    `spawn_eggs` 2 — 25 items in total.
+  - Patched client/server rebuilt: `patches/client.patch` / `patches/server.patch`
+    replace the old tab generator class with `SailsCreativeIntegration` and add
+    the `CreativeModeTab.buildContents` hook. Patched client jar SHA-1
+    `e83f08b435d621ec3eea68d0c884350966b48acd`.
+  - Live verification on `sails-26.4` via Despotes HTTP: standalone Sails tab
+    gone, all eight vanilla tabs show the expected Sails entries at the bottom,
+    Search returns Sails items for "虚晶", and the End platform world/inventory
+    survives a restart.
+- Added de-modularization research and Phase 2 roadmap in
+  `docs/DEMODULARIZATION.md` / `docs/DEMODULARIZATION_CN.md`: migration of
+  registry IDs and resources into the `minecraft:` namespace, collision guards,
+  and save-compatibility options.
+- Maintained the Despotes ecosystem: added a native-26.4.1 GUI `scroll` action
+  (`{"type":"scroll","x":..,"y":..,"dy":..}`) used to verify tab contents
+  (Despotes commit `5271aa0`).
+
 ### Added (v0.4 foundation)
 
 - **Drop 1 "Echoes of the Void" art drop v0.4** (palette B "星尘夜紫" / Stardust Night Purple):

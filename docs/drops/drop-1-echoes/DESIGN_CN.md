@@ -60,7 +60,7 @@
 | 探索 | `sails:eye_of_echo`（回响之眼） | 消耗 1 虚晶碎片（创造不耗），定位最近末地结构（当前仅 `minecraft:end_city`），2 秒冷却、单枚飞行、不碎裂可收回 |
 | 食物 | `sails:roasted_chorus_fruit`、`sails:chorus_fruit_stew`、`sails:chorus_mushroom_stew` | 见下表 |
 | 药水/瓶 | `sails:vial_of_still_gaze`（静视之瓶）、`sails:blink` / `sails:long_blink`（药水注册名） | |
-| 刷怪蛋 | `sails:echo_wisp_spawn_egg`、`sails:voidcrystal_frog_spawn_egg` | 均进 `sails:main` 创造标签页 |
+| 刷怪蛋 | `sails:echo_wisp_spawn_egg`、`sails:voidcrystal_frog_spawn_egg` | 均并入原版 `spawn_eggs` 创造标签页（不再有独立 `sails:main` 页） |
 
 ### 食物与药水数值
 
@@ -111,13 +111,14 @@
 
 ## 6. 技术落点现状
 
-`patches/client.patch`（v3，`26.4.1-sails.5`，181 条 `resource-copy`）：
-- `class-add`（当前工作区共 18 个类）：`EchoWisp`、`EchoWispModel`、`EchoWispRenderer`、`EyeOfEcho`、`EyeOfEchoItem`、`SailsBlink`、`SailsClient`、`SailsClientHooks`、`SailsContent`、`SailsEndermiteSpawn`、`SailsHooks`、`SailsLampBlock`、`SailsMobEffect`、`SailsStairBlock`、`VoidcrystalFrog`、`VoidcrystalFrogRenderer`、`VoidcrystalSpyglassItem`、`net/minecraft/world/item/SailsCreativeTabGenerator`。
-- `hook-inject`：`BuiltinRegistryBuilder.bootStrap`（freeze 前 → `SailsContent.bootstrap`）、`ServerPlayer.tick` ×2（`SailsBlink.tick`、`SailsEndermiteSpawn.tick`）、`BuiltInClientRegistries.bootStrap` → `SailsClient.setup`、`DefaultAttributes.getSupplier` → `SailsContent.onDefaultAttributesLookup`、`Block.playerDestroy` → `SailsEndermiteSpawn.onChorusBroken`。
+`patches/client.patch`（v3，`26.4.1-sails.5`，172 条 `resource-copy`）：
+- `class-add`（当前工作区共 25 个类）：`EchoWisp`、`EchoWispAnimations`、`EchoWispModel`、`EchoWispRenderer`、`EchoWispRenderState`、`EyeOfEcho`、`EyeOfEchoItem`、`SailsBlink`、`SailsClient`、`SailsClientHooks`、`SailsClusterBlock`、`SailsClusterBlockItem`、`SailsContent`、`SailsCreativeIntegration`、`SailsEndermiteSpawn`、`SailsHooks`、`SailsLampBlock`、`SailsMobEffect`、`SailsOreBlock`、`SailsOreBlockItem`、`SailsStairBlock`、`VoidcrystalFrog`、`VoidcrystalFrogRenderer`、`VoidcrystalPreset`、`VoidcrystalSpyglassItem`。
+- `hook-inject`：`BuiltinRegistryBuilder.bootStrap`（freeze 前 → `SailsContent.bootstrap`）、`ServerPlayer.tick` ×2（`SailsBlink.tick`、`SailsEndermiteSpawn.tick`）、`BuiltInClientRegistries.bootStrap` → `SailsClient.setup`、`DefaultAttributes.getSupplier` → `SailsContent.onDefaultAttributesLookup`、`Block.playerDestroy` → `SailsEndermiteSpawn.onChorusBroken`、`CreativeModeTab.buildContents` → `SailsCreativeIntegration.onBuildContents`。
 - `call-redirect`：静视（`isLookingAtMe`）；`sails` 命名空间（client/server 各一处 `exposeNamespace` 转发）；`DefaultAttributes.validate` 放行（`hasSupplierSails`）；虚晶望远镜（`Camera.tickFov` 的 `getFieldOfViewModifier` 与 `Math.clamp`、`Player.isScoping` 的 `ItemStack.is` 共 3 处）；`Frog.canEat`（2 处）。
 - `json-patch`：`mineable/pickaxe`、`needs_iron_tool` 追加 18 个方块；`chests/end_city_treasure` 追加静视之瓶 6% 池（94 权重空 + 6 权重瓶）。
 - 服务端：`patches/server.patch` 同步覆盖内容与 hook；`SailsPatcher` 支持对 Mojang server bundler 的内嵌 `META-INF/versions/<mc>/server-<mc>.jar` 打补丁并改写 `versions.list` 的 SHA-256。
-- 数据资源全部在 `resources/`（`assets/sails` + `data/sails`，181 个文件），经 `resource-copy` 注入。
+- 数据资源全部在 `resources/`（`assets/sails` + `data/sails`，171 个资源文件，另随包复制 `README.md`），经 `resource-copy` 注入。
+- 创造物品栏去模组化（阶段一）已落地：不再注册 `sails:main` 标签页，改由 `SailsCreativeIntegration` 在 8 个原版标签页的 `buildContents` 末尾追加 25 项，并同步进入搜索；阶段二命名空间迁移调研见 `docs/DEMODULARIZATION_CN.md`。
 
 ## 7. 美术现状
 

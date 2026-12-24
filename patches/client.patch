@@ -16,6 +16,7 @@ class-add	content/classes/dev/sails/content/SailsClientHooks.class	dev/sails/con
 class-add	content/classes/dev/sails/content/SailsClusterBlock.class	dev/sails/content/SailsClusterBlock.class
 class-add	content/classes/dev/sails/content/SailsClusterBlockItem.class	dev/sails/content/SailsClusterBlockItem.class
 class-add	content/classes/dev/sails/content/SailsContent.class	dev/sails/content/SailsContent.class
+class-add	content/classes/dev/sails/content/SailsCreativeIntegration.class	dev/sails/content/SailsCreativeIntegration.class
 class-add	content/classes/dev/sails/content/SailsEndermiteSpawn.class	dev/sails/content/SailsEndermiteSpawn.class
 class-add	content/classes/dev/sails/content/SailsHooks.class	dev/sails/content/SailsHooks.class
 class-add	content/classes/dev/sails/content/SailsLampBlock.class	dev/sails/content/SailsLampBlock.class
@@ -27,7 +28,6 @@ class-add	content/classes/dev/sails/content/VoidcrystalFrog.class	dev/sails/cont
 class-add	content/classes/dev/sails/content/VoidcrystalFrogRenderer.class	dev/sails/content/VoidcrystalFrogRenderer.class
 class-add	content/classes/dev/sails/content/VoidcrystalPreset.class	dev/sails/content/VoidcrystalPreset.class
 class-add	content/classes/dev/sails/content/VoidcrystalSpyglassItem.class	dev/sails/content/VoidcrystalSpyglassItem.class
-class-add	content/classes/net/minecraft/world/item/SailsCreativeTabGenerator.class	net/minecraft/world/item/SailsCreativeTabGenerator.class
 # --- Sails classes (must precede hooks that reference them) ---
 # --- Sails classes (must precede hooks that reference them) ---
 # --- Sails classes (must precede hooks that reference them) ---
@@ -48,6 +48,8 @@ resource-ensure-line	assets/minecraft/texts/splashes.txt	Sails Edition!
 
 # Drop 1 content module (blocks/items/effects/potion).
 hook-inject	net/minecraft/core/registries/BuiltinRegistryBuilder	bootStrap	()V	before-invoke:net/minecraft/core/registries/BuiltinRegistryBuilder#freeze()V	dev/sails/content/SailsContent	bootstrap	(Lnet/minecraft/core/registries/BuiltinRegistryBuilder;)V
+# De-modularized inventory: append Sails content to vanilla creative tabs.
+hook-inject	net/minecraft/world/item/CreativeModeTab	buildContents	(Lnet/minecraft/world/item/CreativeModeTab$ItemDisplayParameters;)V	before-return	dev/sails/content/SailsCreativeIntegration	onBuildContents	(Lnet/minecraft/world/item/CreativeModeTab;Lnet/minecraft/world/item/CreativeModeTab$ItemDisplayParameters;)V
 
 # Drop 1 data pack resources (loot tables, recipes, tags, language).
 json-patch	data/minecraft/tags/block/mineable/pickaxe.json	patches/json/drop1_pickaxe_add.json

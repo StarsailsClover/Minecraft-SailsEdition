@@ -38,7 +38,6 @@
   "item.sails.voidcrystal_frog_spawn_egg": "Voidcrystal Frog Spawn Egg",
   "item.sails.voidcrystal_spear": "Voidcrystal Spear",
   "item.sails.voidcrystal_spyglass": "Voidcrystal Spyglass",
-  "itemGroup.sails.main": "Sails Edition",
   "message.sails.eye_of_echo.already_flying": "An Eye of Echo is already seeking.",
   "message.sails.eye_of_echo.no_focus": "The Eye of Echo cannot focus right now.",
   "message.sails.eye_of_echo.no_shard": "It needs a Void Shard to focus.",

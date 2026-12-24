@@ -10,6 +10,7 @@ class-add	content/classes/dev/sails/content/SailsBlink.class	dev/sails/content/S
 class-add	content/classes/dev/sails/content/SailsClusterBlock.class	dev/sails/content/SailsClusterBlock.class
 class-add	content/classes/dev/sails/content/SailsClusterBlockItem.class	dev/sails/content/SailsClusterBlockItem.class
 class-add	content/classes/dev/sails/content/SailsContent.class	dev/sails/content/SailsContent.class
+class-add	content/classes/dev/sails/content/SailsCreativeIntegration.class	dev/sails/content/SailsCreativeIntegration.class
 class-add	content/classes/dev/sails/content/SailsEndermiteSpawn.class	dev/sails/content/SailsEndermiteSpawn.class
 class-add	content/classes/dev/sails/content/SailsHooks.class	dev/sails/content/SailsHooks.class
 class-add	content/classes/dev/sails/content/SailsLampBlock.class	dev/sails/content/SailsLampBlock.class
@@ -20,7 +21,6 @@ class-add	content/classes/dev/sails/content/SailsStairBlock.class	dev/sails/cont
 class-add	content/classes/dev/sails/content/VoidcrystalFrog.class	dev/sails/content/VoidcrystalFrog.class
 class-add	content/classes/dev/sails/content/VoidcrystalPreset.class	dev/sails/content/VoidcrystalPreset.class
 class-add	content/classes/dev/sails/content/VoidcrystalSpyglassItem.class	dev/sails/content/VoidcrystalSpyglassItem.class
-class-add	content/classes/net/minecraft/world/item/SailsCreativeTabGenerator.class	net/minecraft/world/item/SailsCreativeTabGenerator.class
 # --- Sails server classes (must precede hooks that reference them) ---
 # --- Sails server classes (must precede hooks that reference them) ---
 # --- Sails server classes (must precede hooks that reference them) ---
@@ -29,6 +29,8 @@ class-add	content/classes/net/minecraft/world/item/SailsCreativeTabGenerator.cla
 # Applied natively to the nested server jar inside the official 26.4.1 server bundler.
 
 hook-inject	net/minecraft/core/registries/BuiltinRegistryBuilder	bootStrap	()V	before-invoke:net/minecraft/core/registries/BuiltinRegistryBuilder#freeze()V	dev/sails/content/SailsContent	bootstrap	(Lnet/minecraft/core/registries/BuiltinRegistryBuilder;)V
+# De-modularized inventory: append Sails content to vanilla creative tabs.
+hook-inject	net/minecraft/world/item/CreativeModeTab	buildContents	(Lnet/minecraft/world/item/CreativeModeTab$ItemDisplayParameters;)V	before-return	dev/sails/content/SailsCreativeIntegration	onBuildContents	(Lnet/minecraft/world/item/CreativeModeTab;Lnet/minecraft/world/item/CreativeModeTab$ItemDisplayParameters;)V
 json-patch	data/minecraft/tags/block/mineable/pickaxe.json	patches/json/drop1_pickaxe_add.json
 json-patch	data/minecraft/tags/block/needs_iron_tool.json	patches/json/drop1_needs_iron_tool_add.json
 call-redirect	net/minecraft/world/entity/monster/Enderman	isBeingStaredBy	(Lnet/minecraft/world/entity/player/Player;)Z	net/minecraft/world/entity/monster/Enderman	isLookingAtMe	(Lnet/minecraft/world/entity/LivingEntity;DZZ[D)Z	dev/sails/content/SailsHooks	isLookingAtMe	(Lnet/minecraft/world/entity/monster/Enderman;Lnet/minecraft/world/entity/LivingEntity;DZZ[D)Z

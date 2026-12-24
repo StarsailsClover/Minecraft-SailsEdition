@@ -12,7 +12,9 @@ JE **26.4.1** and injected into the official client jar via Patch Spec v3
   `roasted_chorus_fruit`, `chorus_fruit_stew`, `chorus_mushroom_stew`,
   `vial_of_still_gaze`)
 - marker effects `sails:blink` / `sails:still_gaze` and potion `sails:blink`
-- `sails:main` creative mode tab
+- no standalone creative tab: `SailsCreativeIntegration` injects all 25 Sails
+  blocks/items into the matching vanilla creative tabs and the Search tab via a
+  `CreativeModeTab.buildContents` before-return hook
 - **Still Gaze** hook: `call-redirect` static forwarding of
   `Enderman.isBeingStaredBy`'s `LivingEntity.isLookingAtMe` call to
   `SailsHooks.isLookingAtMe`, which suppresses stare detection for players with

@@ -26,8 +26,10 @@ the **art v0.5 Snapshot** (resources migrated to v0.5, 星尘夜紫):
   voidcrystal ore (single block, multiple presets), standalone cluster, block
   set (storage/bricks/chiseled/echo bricks + stairs/slab/wall/froglight), items
   (voidcrystal, refined voidcrystal, spyglass, spear), entities, `sails:blink` /
-  `sails:still_gaze` effects, `sails:blink` potion and a `sails:main` creative
-  tab before built-in registries freeze,
+  `sails:still_gaze` effects and `sails:blink` potion; new blocks/items are
+  merged into the vanilla creative tabs through `SailsCreativeIntegration`
+  (building 10, natural 2, functional 1, tools 2, combat 1, food 4, ingredients
+  3, spawn eggs 2, and the Search tab), with no standalone `sails:main` tab,
 - data pack resources: block loot tables, crafting/stonecutting/smelting
   recipes, custom block tags, `minecraft:mineable/pickaxe` and
   `minecraft:needs_iron_tool` additions via `json-patch`, and `en_us` /
@@ -73,7 +75,10 @@ the **art v0.5 Snapshot** (resources migrated to v0.5, 星尘夜紫):
 Versioning keeps Mojang's manifest version verbatim as `mc_version` and uses
 `<mc_version>-sails.<N>` for Sails releases; see
 [docs/VERSIONING.md](docs/VERSIONING.md). Upstream polling and bootstrap
-details are in [docs/UPSTREAM.md](docs/UPSTREAM.md).
+details are in [docs/UPSTREAM.md](docs/UPSTREAM.md). The creative-tab
+de-modularization change keeps the same version; see
+[docs/DEMODULARIZATION.md](docs/DEMODULARIZATION.md) for the research and
+Phase 2 namespace-migration plan.
 
 ## Requirements
 
@@ -140,6 +145,7 @@ uploaded. See [docs/UPSTREAM.md](docs/UPSTREAM.md) for details.
 | `docs/VERSIONING_CN.md` | 版本号规范（中文） |
 | `docs/UPSTREAM.md` | Upstream sync and baseline bootstrap (EN) |
 | `docs/UPSTREAM_CN.md` | 上游同步与基线引导（中文） |
+| `docs/DEMODULARIZATION.md` / `docs/DEMODULARIZATION_CN.md` | De-modularization research: creative tab merge shipped, namespace migration roadmap (EN / 中文) |
 | `docs/ARCHITECTURE.md` | Patch flow, patcher design and legal boundary |
 | `CHANGELOG.md` | Version history |
 <!-- G itHub @ StarsailsC lover -->

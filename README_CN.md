@@ -12,7 +12,7 @@ Drop 1「末地回响」第一波基建，通过 MDL 原生 patchset 支持（`m
 
 - **Drop 1 v0.5 Snapshot（含 2026-12-24 美术接入）**：资源迁移至 v0.5（`voidcrystal_ore[preset=p0..p5]` 单方块 6 套顶面晶脉预设 + 共用侧贴图、独立虚晶簇 `voidcrystal_cluster[preset=p0..p4]` 仅可附着于同 preset 矿石顶面并继承预设、p5 无簇、储存块 `voidcrystal_block`、`echo_bricks` 及两套砖的楼梯/台阶/墙、`voidcrystal_froglight` 更名替代 `voidcrystal_lamp`），新物品 `voidcrystal`、`refined_voidcrystal`、`voidcrystal_spyglass`（2× 望远镜）、`voidcrystal_spear`（26.4.1 kinetic weapon，强于钻石矛、弱于下界合金矛），29 个配方 / 13 张方块战利品表（矿石常规掉虚晶石、silk touch 复制 preset，晶簇掉自身）；**虚晶蛙**（`sails:voidcrystal_frog`，吃末影螨 60 tick 后掉蛙明灯，6000 tick 冷却）、**末影螨新生成**（紫颂树旁自然刷新 + 破坏紫颂方块 25% 触发，`SailsEndermiteSpawn`）与回响灵 v0.5 **晶铃水母模型**（`EchoWispModel`，14 盒体 / 5 组）+ **v0.6 动画**（`body` 主骨，`EchoWispAnimations` / `EchoWispRenderState` 驱动 `idle` / `fly` / `startle`，受惊压缩→弹射并在约 0.2s 瞬移到 8–16 格外安全落点）；
 - **Drop 1 美术 v0.4**（星尘夜紫）基础层：v0.4 贴图与 43 个资源 JSON（现已由上方 v0.5 资源替代），
-- **原创 `content/` 模块**：按 26.4.1（JDK 25）编译，注册虚晶矿石（单体多预设）、独立虚晶簇、虚晶块/砖/雕纹砖/回响砖及其楼梯台阶墙、虚晶蛙明灯、虚晶石/精虚晶/虚晶望远镜/虚晶矛、虚晶蛙与回响之眼等实体，以及 `sails:blink` / `sails:still_gaze` 状态效果、`sails:blink` 药水与 `sails:main` 创造标签页（在 BuiltInRegistries freeze 之前注入）；
+- **原创 `content/` 模块**：按 26.4.1（JDK 25）编译，注册虚晶矿石（单体多预设）、独立虚晶簇、虚晶块/砖/雕纹砖/回响砖及其楼梯台阶墙、虚晶蛙明灯、虚晶石/精虚晶/虚晶望远镜/虚晶矛、虚晶蛙与回响之眼等实体，以及 `sails:blink` / `sails:still_gaze` 状态效果与 `sails:blink` 药水；新增方块与物品通过 `SailsCreativeIntegration` 并入原版创造标签页（建筑 10、自然 2、功能 1、工具 2、战斗 1、食物 4、材料 3、刷怪蛋 2，并同步进入搜索），不再单独注册 `sails:main` 标签页；
 - 数据包资源：方块战利品表、合成/切石/熔炼配方、自定义方块标签、通过 `json-patch` 追加的 `minecraft:mineable/pickaxe` / `minecraft:needs_iron_tool`，以及 `en_us` / `zh_cn` 语言条目；
 - 首个玩法 hook：**静视** 通过 `call-redirect` 静态转发挂接 `Enderman.isBeingStaredBy`（`LivingEntity.isLookingAtMe` → `SailsHooks.isLookingAtMe`），拥有 `sails:still_gaze` 的玩家不会触发末影人注视激怒；
 - 食物、效果与酿造：烤紫颂果（安全随机传送）、紫颂果煲（闪现 0:45）、紫颂蘑菇炖（静视 0:30）、静视之瓶（静视 1:00，返还玻璃瓶），以及 `sails:blink` / `sails:long_blink` 药水与 6 个 26.4.1 数据驱动 `minecraft:brewing` 配方；
@@ -27,7 +27,7 @@ Drop 1「末地回响」第一波基建，通过 MDL 原生 patchset 支持（`m
 - **dedicated server bundle patch**：`patches/server.patch` 同步服务端适用的内容/数据/hook 操作；patcher 会从官方服务端 bundler 中提取嵌套的 `server-26.4.1.jar`，在内存中打补丁后写回并更新 `META-INF/versions.list` 的 SHA-256；
 - 剩余 Drop 1 工作：星陨遗迹结构与世界生成（等待实机结构文件）。
 
-版本号策略：Mojang 的 manifest 版本号逐字保留为 `mc_version`，Sails 自身发行版本使用 `<mc_version>-sails.<N>`；详见 [docs/VERSIONING_CN.md](docs/VERSIONING_CN.md)。上游轮询与基线引导说明见 [docs/UPSTREAM_CN.md](docs/UPSTREAM_CN.md)。
+版本号策略：Mojang 的 manifest 版本号逐字保留为 `mc_version`，Sails 自身发行版本使用 `<mc_version>-sails.<N>`；详见 [docs/VERSIONING_CN.md](docs/VERSIONING_CN.md)。上游轮询与基线引导说明见 [docs/UPSTREAM_CN.md](docs/UPSTREAM_CN.md)。本次创造物品栏去模组化不升版本号，调查与阶段二路线见 [docs/DEMODULARIZATION_CN.md](docs/DEMODULARIZATION_CN.md)。
 
 ## 环境要求
 
@@ -81,6 +81,7 @@ python3 tools/sails_upstream.py bootstrap 26.4.2 --report .devlogs/upstream/26.4
 | `docs/PATCH_SPEC_V3.md` / `docs/PATCH_SPEC_V3_CN.md` | Sails 补丁规范 v3（映射、类注入、字节码注入、JSON 合并；英 / 中） |
 | `docs/VERSIONING.md` / `docs/VERSIONING_CN.md` | 版本号规范（英 / 中） |
 | `docs/UPSTREAM.md` / `docs/UPSTREAM_CN.md` | 上游同步与基线引导（英 / 中） |
+| `docs/DEMODULARIZATION.md` / `docs/DEMODULARIZATION_CN.md` | 去模组化调研与路线：创造标签页已并入原版，下一步迁入 `minecraft:` 命名空间（英 / 中） |
 | `docs/ARCHITECTURE.md` | 补丁流程、patcher 设计与法律边界 |
 | `CHANGELOG.md` | 版本记录 |
 <!-- Git hub@ Starsails Clover -->

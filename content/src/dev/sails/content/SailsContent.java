@@ -5,7 +5,6 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.dispenser.DispenseBehaviorIds;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockTags;
@@ -18,9 +17,7 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.ToolMaterial;
@@ -122,10 +119,6 @@ public final class SailsContent {
 
     private static ResourceKey<Potion> potionKey(String path) {
         return ResourceKey.create(Registries.POTION, id(path));
-    }
-
-    private static ResourceKey<CreativeModeTab> tabKey(String path) {
-        return ResourceKey.create(Registries.CREATIVE_MODE_TAB, id(path));
     }
 
     private static net.minecraft.world.level.block.state.BlockBehaviour.Properties solidProps(
@@ -402,12 +395,5 @@ public final class SailsContent {
                 .stacksTo(1)
                 .usingConvertsTo(Items.GLASS_BOTTLE)
                 .food(food(0, 0.0F, true), effectDrink(STILL_GAZE_HOLDER, 1200)));
-
-        CreativeModeTab tab = CreativeModeTab.builder(CreativeModeTab.Row.BOTTOM, 7)
-                .title(Component.translatable("itemGroup.sails.main"))
-                .icon(() -> new ItemStack(VOIDCRYSTAL_BLOCK))
-                .displayItems(new net.minecraft.world.item.SailsCreativeTabGenerator())
-                .build();
-        Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, tabKey("main"), tab);
     }
 }
