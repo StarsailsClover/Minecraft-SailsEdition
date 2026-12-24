@@ -26,9 +26,9 @@
 | `items/voidcrystal_spear.png` · `voidcrystal_spear_in_hand.png` | 虚晶矛 16×16 + 持握 32×32 |
 | `entity/echo_wisp.png` | 回响灵 v0.5「晶铃水母」64×64 贴图（不再沿用悦灵骨架换色：钟罩 + 裙瓣 + 晶核 + 垂丝，64×64 box-UV 14 盒体 / 5 组；几何见 `preview/v05_echo_wisp.png` 说明） |
 | `entity/voidcrystal_frog.png` | 虚晶蛙 48×48 贴图（原版 `frog_temperate` 盒式 UV 重染星尘夜紫；FrogModel 几何全复用） |
-| `anim/` | **回响灵动画 v0.6**：`echo_wisp_anim_v0.6.bbmodel`（晶铃水母 rig + 新增 `body` 主骨，含贴图与三套动画 `animation.idle` 2.4s 循环 / `animation.fly` 1.2s 循环 / `animation.startle` 0.7s 单次）、`echo_wisp_animation_v0.6.json`（关键帧数据表 + 骨骼/cube 全量）、`README.md`（状态机与接入说明）、GIF 预览 ×3、分镜板 `wisp_anim_storyboard.png` |
+| `anim/` | **回响灵动画 v0.6**：`echo_wisp_anim_v0.6.bbmodel`（晶铃水母 rig + 新增 `body` 主骨，含贴图与三套动画 `animation.idle` 2.4s 循环 / `animation.fly` 1.2s 循环 / `animation.startle` 0.7s 单次）、`echo_wisp_animation_v0.6.json`（关键帧数据表 + 骨骼/cube 全量）、`README.md`（状态机与接入说明）、GIF 预览 ×3（v0.7，30fps 自研渲染）、分镜板 `wisp_anim_storyboard.png`（v0.7）；渲染器见 `scripts/wisp_anim_v07/` |
 | `compendium/Drop1_末地回响图鉴_v0.5.png` | 白底图鉴 v0.5（1920 px 宽，含独立虚晶簇方块条目） |
-| `compendium/Drop1_末地回响图鉴_v0.6.mp4` | **图鉴视频 v0.6**：1920×1080 / 30fps / 99.4s，深色星尘夜紫主题；含回响灵与虚晶蛙的预览与动画（无配音、无配乐） |
+| `compendium/Drop1_末地回响图鉴_v0.6.mp4` | **图鉴视频 v0.6**：1920×1080 / 30fps / 99.4s，深色星尘夜紫主题；含回响灵与虚晶蛙的预览与动画（无配音、无配乐）；2026-12-24 更新：回响灵动画升级为 v0.7 30fps 自研渲染（样条平滑关键帧 + 花瓣/垂丝/晶铃次级摆动，替换旧 Blockbench 截图 GIF），虚晶蛙段未变 |
 | `preview/` | 预览板：v05g 六预设、**v05g_split_ore_cluster（拆分后的矿石本体 / 独立晶簇 / 合成俯视）**、v05h 新美术、v05i 虚晶蛙、回响灵、v0.5 物品重做、六张对齐示意 |
 | `scripts/` | 生成器留档（`blocks_v05g.py`、`gen_v05h.py`、`frog_rec.py`、`compose_compendium.py` 等；原路径为 MCSE-Art 工作区结构，移入仓后需按 README 调整 REF 路径再运行） |
 | `DECISIONS_v0.5h_CN.md` | 命名 / 配方 / 色板 / 机制决策记录（v0.5 定稿依据） |
