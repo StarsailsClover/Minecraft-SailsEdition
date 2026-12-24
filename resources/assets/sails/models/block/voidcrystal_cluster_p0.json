@@ -1,0 +1,93 @@
+{
+  "textures": {
+    "cluster_full": "sails:block/voidcrystal_cluster_full",
+    "cluster_half": "sails:block/voidcrystal_cluster_half",
+    "particle": "sails:block/voidcrystal_cluster_full"
+  },
+  "elements": [
+    {
+      "name": "plate_full",
+      "from": [
+        -1.062,
+        0.0,
+        7.563
+      ],
+      "to": [
+        14.938,
+        7.0,
+        8.563
+      ],
+      "rotation": {
+        "origin": [
+          6.938,
+          0.0,
+          8.063
+        ],
+        "axis": "y",
+        "angle": -45.0
+      },
+      "faces": {
+        "north": {
+          "texture": "#cluster_full",
+          "uv": [
+            0,
+            0,
+            16,
+            7
+          ]
+        },
+        "south": {
+          "texture": "#cluster_full",
+          "uv": [
+            0,
+            0,
+            16,
+            7
+          ]
+        }
+      }
+    },
+    {
+      "name": "plate_half",
+      "from": [
+        0.5,
+        0.0,
+        11.5
+      ],
+      "to": [
+        8.5,
+        7.0,
+        12.5
+      ],
+      "rotation": {
+        "origin": [
+          4.5,
+          0.0,
+          12.0
+        ],
+        "axis": "y",
+        "angle": 45.0
+      },
+      "faces": {
+        "north": {
+          "texture": "#cluster_half",
+          "uv": [
+            0,
+            0,
+            8,
+            7
+          ]
+        },
+        "south": {
+          "texture": "#cluster_half",
+          "uv": [
+            0,
+            0,
+            8,
+            7
+          ]
+        }
+      }
+    }
+  ]
+}

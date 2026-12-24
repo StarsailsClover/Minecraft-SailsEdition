@@ -1,8 +1,7 @@
 {
-  "parent": "minecraft:block/block",
   "textures": {
-    "particle": "sails:block/voidcrystal_ore_p5",
-    "main": "sails:block/voidcrystal_ore_p5"
+    "top": "sails:block/voidcrystal_ore_p5_top",
+    "side": "sails:block/voidcrystal_ore_side"
   },
   "elements": [
     {
@@ -13,63 +12,33 @@
       ],
       "to": [
         16,
-        9,
+        16,
         16
       ],
       "faces": {
-        "north": {
-          "uv": [
-            4.0,
-            4.0,
-            8.0,
-            6.25
-          ],
-          "texture": "#main"
-        },
-        "east": {
-          "uv": [
-            0.0,
-            4.0,
-            4.0,
-            6.25
-          ],
-          "texture": "#main"
-        },
-        "south": {
-          "uv": [
-            12.0,
-            4.0,
-            16.0,
-            6.25
-          ],
-          "texture": "#main"
-        },
-        "west": {
-          "uv": [
-            8.0,
-            4.0,
-            12.0,
-            6.25
-          ],
-          "texture": "#main"
+        "down": {
+          "texture": "#side",
+          "cullface": "down"
         },
         "up": {
-          "uv": [
-            4.0,
-            0.0,
-            8.0,
-            4.0
-          ],
-          "texture": "#main"
+          "texture": "#top",
+          "cullface": "up"
         },
-        "down": {
-          "uv": [
-            8.0,
-            0.0,
-            12.0,
-            4.0
-          ],
-          "texture": "#main"
+        "north": {
+          "texture": "#side",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#side",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#side",
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#side",
+          "cullface": "east"
         }
       }
     }

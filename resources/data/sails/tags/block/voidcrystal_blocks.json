@@ -1,12 +1,7 @@
 {
   "replace": false,
   "values": [
-    "sails:voidcrystal_ore_p0",
-    "sails:voidcrystal_ore_p1",
-    "sails:voidcrystal_ore_p2",
-    "sails:voidcrystal_ore_p3",
-    "sails:voidcrystal_ore_p4",
-    "sails:voidcrystal_ore_p5",
+    "sails:voidcrystal_ore",
     "sails:voidcrystal_block",
     "sails:voidcrystal_bricks",
     "sails:chiseled_voidcrystal_bricks",

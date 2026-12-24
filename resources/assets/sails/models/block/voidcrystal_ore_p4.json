@@ -1,8 +1,7 @@
 {
-  "parent": "minecraft:block/block",
   "textures": {
-    "particle": "sails:block/voidcrystal_ore_p4",
-    "main": "sails:block/voidcrystal_ore_p4"
+    "top": "sails:block/voidcrystal_ore_p4_top",
+    "side": "sails:block/voidcrystal_ore_side"
   },
   "elements": [
     {
@@ -13,140 +12,33 @@
       ],
       "to": [
         16,
-        9,
+        16,
         16
       ],
       "faces": {
-        "north": {
-          "uv": [
-            4.0,
-            4.0,
-            8.0,
-            6.25
-          ],
-          "texture": "#main"
-        },
-        "east": {
-          "uv": [
-            0.0,
-            4.0,
-            4.0,
-            6.25
-          ],
-          "texture": "#main"
-        },
-        "south": {
-          "uv": [
-            12.0,
-            4.0,
-            16.0,
-            6.25
-          ],
-          "texture": "#main"
-        },
-        "west": {
-          "uv": [
-            8.0,
-            4.0,
-            12.0,
-            6.25
-          ],
-          "texture": "#main"
+        "down": {
+          "texture": "#side",
+          "cullface": "down"
         },
         "up": {
-          "uv": [
-            4.0,
-            0.0,
-            8.0,
-            4.0
-          ],
-          "texture": "#main"
+          "texture": "#top",
+          "cullface": "up"
         },
-        "down": {
-          "uv": [
-            8.0,
-            0.0,
-            12.0,
-            4.0
-          ],
-          "texture": "#main"
-        }
-      }
-    },
-    {
-      "from": [
-        9.667,
-        11.0,
-        4.333
-      ],
-      "to": [
-        14.667,
-        16.0,
-        5.333
-      ],
-      "rotation": {
-        "origin": [
-          12.167,
-          11.0,
-          4.833
-        ],
-        "axis": "y",
-        "angle": -45.0
-      },
-      "faces": {
         "north": {
-          "uv": [
-            0.25,
-            6.75,
-            1.5,
-            8.0
-          ],
-          "texture": "#main"
-        },
-        "east": {
-          "uv": [
-            0.0,
-            6.75,
-            0.25,
-            8.0
-          ],
-          "texture": "#main"
+          "texture": "#side",
+          "cullface": "north"
         },
         "south": {
-          "uv": [
-            1.75,
-            6.75,
-            3.0,
-            8.0
-          ],
-          "texture": "#main"
+          "texture": "#side",
+          "cullface": "south"
         },
         "west": {
-          "uv": [
-            1.5,
-            6.75,
-            1.75,
-            8.0
-          ],
-          "texture": "#main"
+          "texture": "#side",
+          "cullface": "west"
         },
-        "up": {
-          "uv": [
-            0.25,
-            6.5,
-            1.5,
-            6.75
-          ],
-          "texture": "#main"
-        },
-        "down": {
-          "uv": [
-            1.5,
-            6.5,
-            2.75,
-            6.75
-          ],
-          "texture": "#main"
+        "east": {
+          "texture": "#side",
+          "cullface": "east"
         }
       }
     }

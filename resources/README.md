@@ -10,13 +10,13 @@ conventions (the frog reuses the vanilla `frog_temperate` box layout and `FrogMo
 
 | Path | Content |
 | --- | --- |
-| `assets/sails/textures/block/` | 13 textures: `voidcrystal_ore_p0..p5` (six vein presets, 64×64 box-UV atlases), `voidcrystal_block`, `voidcrystal_bricks`, `chiseled_voidcrystal_bricks`, `echo_bricks`, `voidcrystal_froglight_side` / `_top`, `voidcrystal_cluster` |
+| `assets/sails/textures/block/` | 16 textures: `voidcrystal_ore_side`, `voidcrystal_ore_p0..p5_top` (six vein presets), `voidcrystal_cluster_full` / `_half` / `_mini`, `voidcrystal_block`, `voidcrystal_bricks`, `chiseled_voidcrystal_bricks`, `echo_bricks`, `voidcrystal_froglight_side` / `_top` |
 | `assets/sails/textures/item/` | 15 textures: `void_shard`, `voidcrystal`, `refined_voidcrystal`, `eye_of_echo`, `echo_wisp_spawn_egg`, `voidcrystal_frog_spawn_egg`, `roasted_chorus_fruit`, `chorus_fruit_stew`, `chorus_mushroom_stew`, `vial_of_still_gaze`, `voidcrystal_spyglass` (+ `_model`), `voidcrystal_spear` (+ `_in_hand`) |
 | `assets/sails/textures/mob_effect/` | `blink.png`, `still_gaze.png` (18×18) |
 | `assets/sails/textures/entity/` | `echo_wisp.png` (64×64, v0.5 晶铃水母: 14 boxes / 5 groups built in `EchoWispModel`), `voidcrystal_frog.png` (48×48, recoloured from vanilla `frog_temperate`) |
-| `assets/sails/items/` | 30 item definitions (`minecraft:model`, incl. two spawn eggs) |
-| `assets/sails/blockstates/` | 18 blockstates |
-| `assets/sails/models/block/` | 30 block models (six ore presets, storage/decorative blocks, froglight, cluster, stairs/slab/wall variants) |
+| `assets/sails/items/` | 25 item definitions (`minecraft:model`, incl. two spawn eggs) |
+| `assets/sails/blockstates/` | 13 blockstates: `voidcrystal_ore` (`preset=p0..p5`), `voidcrystal_cluster` (`preset=p0..p4`), storage/decorative blocks, froglight, brick stairs/slab/wall |
+| `assets/sails/models/block/` | 34 block models (single ore block with six preset top models, five independent cluster models p0–p4, storage/decorative blocks, froglight, stairs/slab/wall variants) |
 | `assets/sails/models/item/` | 15 item models (generated, spawn eggs, spear + spyglass models) |
 
 The resource files alone do not register any block, item, effect or entity — they are consumed by the
@@ -28,7 +28,7 @@ Additional Drop 1 data/resources:
 - `data/sails/tags/block/voidcrystal_blocks.json` — all voidcrystal blocks
 - `data/sails/tags/block/blink_blacklist.json` — blink blacklist blocks
 - `data/sails/tags/item/voidcrystal_tool_materials.json` — repair material tag for the voidcrystal spear
-- `data/sails/loot_table/blocks/*.json` — 18 block loot tables (ores drop voidcrystal shards, cluster drops 2–4 shards or silk-touches itself, froglight drops itself)
+- `data/sails/loot_table/blocks/*.json` — 13 block loot tables (ore drops voidcrystal with fortune and copies its `preset` with silk touch; cluster drops itself; froglight drops itself; plus brick/decorative blocks)
 - `data/sails/recipe/*.json` — 29 crafting, stonecutting, smelting and stew recipes (incl. refined voidcrystal smelting, voidcrystal spyglass/spear/bricks/echo bricks, stonecutting stairs/slab/wall for both brick sets)
 - `data/sails/recipe/brewing/*.json` — six data-driven `minecraft:brewing` recipes for `sails:blink` / `sails:long_blink` potions (splash, lingering and long variants)
 - `data/sails/loot_table/entities/echo_wisp.json` — Echo Wisp drops (1–2 void shards + looting bonus)
@@ -47,5 +47,5 @@ Additional Drop 1 data/resources:
 
 - JSON reference validation: 0 broken references (items, blockstates, models, recipes, loot tables checked by `content` build and patcher run).
 - Texture sizes: 16×16 blocks/items, 64×64 ore preset atlases, 18×18 mob effect icons, 64×64 echo wisp, 48×48 voidcrystal frog.
-- Echo wisp geometry: v0.5 晶铃水母 built as `EchoWispModel` (14 boxes / 5 groups, 64×64 box-UV); rendered in-game through `EchoWispRenderer`.
-- In-game verification (`26.4.1-sails.5`): creative tab, six ore presets, block showcase, voidcrystal frog eating endermites → froglight drop with 6000-tick cooldown, endermite ambient spawn near chorus trees, 25% endermite spawn when breaking chorus, voidcrystal spyglass 2× zoom, voidcrystal spear damage (attack_damage attribute 5.0 while held; one hit on a 100-HP test pig), echo wisp model rendering — all observed live.
+- Echo wisp geometry: v0.5 晶铃水母 built as `EchoWispModel` (14 boxes / 5 groups, 64×64 box-UV); rendered in-game through `EchoWispRenderer`. v0.6 animation adds a `body` root bone and `idle` / `fly` / `startle` clips driven by `EchoWispAnimations` / `EchoWispRenderState`.
+- In-game verification (`26.4.1-sails.5`): creative tab, six ore presets, block showcase, voidcrystal frog eating endermites → froglight drop with 6000-tick cooldown, endermite ambient spawn near chorus trees, 25% endermite spawn when breaking chorus, voidcrystal spyglass 2× zoom, voidcrystal spear damage (attack_damage attribute 5.0 while held; one hit on a 100-HP test pig), echo wisp model rendering — all observed live. Follow-up 2026-12-24: v0.5g-split ore/cluster showcase (all presets aligned), ore/cluster break and drop behavior (cluster drops itself), cluster placement inheriting the ore preset, p5/ground placement rejection without consuming the item, random ore preset on placement, and `/loot` normal ore mining dropping `voidcrystal`; echo wisp v0.6 idle / startle squash→stretch frames and tick-stepped teleport (3,7 → -1.22,6.31) confirmed live via Despotes. Silk-touch loot copy_state is validated by JSON/patch checks only, not with an enchanted tool in-game.

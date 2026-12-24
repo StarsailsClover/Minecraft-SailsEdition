@@ -28,7 +28,6 @@ import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.component.Consumables;
 import net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect;
 import net.minecraft.world.item.consume_effects.TeleportRandomlyConsumeEffect;
-import net.minecraft.world.level.block.AmethystClusterBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.WallBlock;
@@ -53,8 +52,8 @@ public final class SailsContent {
 
     public static final List<Block> BLOCKS = new ArrayList<>();
     public static final List<Item> ITEMS = new ArrayList<>();
-    public static final List<Block> VOIDCRYSTAL_ORES = new ArrayList<>();
 
+    public static Block VOIDCRYSTAL_ORE;
     public static Block VOIDCRYSTAL_BLOCK;
     public static Block VOIDCRYSTAL_BRICKS;
     public static Block CHISELED_VOIDCRYSTAL_BRICKS;
@@ -193,12 +192,18 @@ public final class SailsContent {
         return (EntityType<T>) Registry.register((Registry) BuiltInRegistries.ENTITY_TYPE, key, type);
     }
 
-    private static Item registerBlockItem(String path, Block block) {
-        ResourceKey<Item> key = itemKey(path);
-        Item.Properties properties = new Item.Properties()
-                .setId(key)
+    private static Item.Properties blockItemProperties(String path) {
+        return new Item.Properties()
+                .setId(itemKey(path))
                 .useBlockDescriptionPrefix();
-        BlockItem item = new BlockItem(block, properties);
+    }
+
+    private static Item registerBlockItem(String path, Block block) {
+        return registerBlockItem(path, new BlockItem(block, blockItemProperties(path)));
+    }
+
+    private static Item registerBlockItem(String path, BlockItem item) {
+        ResourceKey<Item> key = itemKey(path);
         item.registerBlocks(Item.BY_BLOCK, item);
         Registry.register(BuiltInRegistries.ITEM, key, item);
         ITEMS.add(item);
@@ -249,10 +254,8 @@ public final class SailsContent {
         }
         bootstrapped = true;
 
-        for (int i = 0; i < 6; i++) {
-            String path = "voidcrystal_ore_p" + i;
-            VOIDCRYSTAL_ORES.add(registerSimpleBlock(path, 1.5F, 6.0F));
-        }
+        VOIDCRYSTAL_ORE = registerBlock("voidcrystal_ore", new SailsOreBlock(
+                solidProps("voidcrystal_ore", 1.5F, 6.0F)));
         VOIDCRYSTAL_BLOCK = registerSimpleBlock("voidcrystal_block", 1.5F, 6.0F);
         VOIDCRYSTAL_BRICKS = registerSimpleBlock("voidcrystal_bricks", 1.5F, 6.0F);
         CHISELED_VOIDCRYSTAL_BRICKS = registerSimpleBlock("chiseled_voidcrystal_bricks", 1.5F, 6.0F);
@@ -267,12 +270,11 @@ public final class SailsContent {
                         .lightLevel(state -> 15)
                         .requiresCorrectToolForDrops()));
 
-        VOIDCRYSTAL_CLUSTER = registerBlock("voidcrystal_cluster", new AmethystClusterBlock(
-                7.0F, 3.0F,
+        VOIDCRYSTAL_CLUSTER = registerBlock("voidcrystal_cluster", new SailsClusterBlock(
                 net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
                         .setId(blockKey("voidcrystal_cluster"))
                         .mapColor(MapColor.COLOR_PURPLE)
-                        .forceSolidOn()
+                        .noCollision()
                         .noOcclusion()
                         .sound(BlockSoundSets.AMETHYST_CLUSTER)
                         .strength(0.5F, 1.5F)
@@ -294,8 +296,9 @@ public final class SailsContent {
         ECHO_BRICK_WALL = registerBlock("echo_brick_wall",
                 new WallBlock(solidProps("echo_brick_wall", 1.5F, 6.0F)));
 
-        List<Block> allBlocks = new ArrayList<>(VOIDCRYSTAL_ORES);
+        List<Block> allBlocks = new ArrayList<>();
         allBlocks.addAll(List.of(
+                VOIDCRYSTAL_ORE,
                 VOIDCRYSTAL_BLOCK, VOIDCRYSTAL_BRICKS, CHISELED_VOIDCRYSTAL_BRICKS, ECHO_BRICKS,
                 VOIDCRYSTAL_BRICK_STAIRS, VOIDCRYSTAL_BRICK_SLAB, VOIDCRYSTAL_BRICK_WALL,
                 ECHO_BRICK_STAIRS, ECHO_BRICK_SLAB, ECHO_BRICK_WALL,
@@ -304,9 +307,8 @@ public final class SailsContent {
             registerBlockStates(block);
         }
 
-        for (int i = 0; i < 6; i++) {
-            registerBlockItem("voidcrystal_ore_p" + i, VOIDCRYSTAL_ORES.get(i));
-        }
+        registerBlockItem("voidcrystal_ore",
+                new SailsOreBlockItem(VOIDCRYSTAL_ORE, blockItemProperties("voidcrystal_ore")));
         registerBlockItem("voidcrystal_block", VOIDCRYSTAL_BLOCK);
         registerBlockItem("voidcrystal_bricks", VOIDCRYSTAL_BRICKS);
         registerBlockItem("chiseled_voidcrystal_bricks", CHISELED_VOIDCRYSTAL_BRICKS);
@@ -318,7 +320,8 @@ public final class SailsContent {
         registerBlockItem("echo_brick_slab", ECHO_BRICK_SLAB);
         registerBlockItem("echo_brick_wall", ECHO_BRICK_WALL);
         registerBlockItem("voidcrystal_froglight", VOIDCRYSTAL_FROGLIGHT);
-        registerBlockItem("voidcrystal_cluster", VOIDCRYSTAL_CLUSTER);
+        registerBlockItem("voidcrystal_cluster",
+                new SailsClusterBlockItem(VOIDCRYSTAL_CLUSTER, blockItemProperties("voidcrystal_cluster")));
 
         VOID_SHARD = registerItem("void_shard", new Item.Properties());
         VOID_CRYSTAL = registerItem("voidcrystal", new Item.Properties());

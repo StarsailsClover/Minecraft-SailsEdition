@@ -2,12 +2,11 @@ package dev.sails.content;
 
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 
-/** Renders Echo Wisp with the v0.5 Chime Jelly model and full-bright lighting. */
-public final class EchoWispRenderer extends MobRenderer<EchoWisp, LivingEntityRenderState, EchoWispModel> {
+/** Renders Echo Wisp with the v0.6 Chime Jelly rig, keyframe animation and full-bright lighting. */
+public final class EchoWispRenderer extends MobRenderer<EchoWisp, EchoWispRenderState, EchoWispModel> {
     private static final Identifier TEXTURE =
             Identifier.fromNamespaceAndPath("sails", "textures/entity/echo_wisp.png");
 
@@ -16,12 +15,19 @@ public final class EchoWispRenderer extends MobRenderer<EchoWisp, LivingEntityRe
     }
 
     @Override
-    public LivingEntityRenderState createRenderState() {
-        return new LivingEntityRenderState();
+    public EchoWispRenderState createRenderState() {
+        return new EchoWispRenderState();
     }
 
     @Override
-    public Identifier getTextureLocation(LivingEntityRenderState state) {
+    public void extractRenderState(EchoWisp entity, EchoWispRenderState state, float partialTick) {
+        super.extractRenderState(entity, state, partialTick);
+        state.animState = entity.getAnimState();
+        state.animTicks = entity.getAnimTicks() + partialTick;
+    }
+
+    @Override
+    public Identifier getTextureLocation(EchoWispRenderState state) {
         return TEXTURE;
     }
 

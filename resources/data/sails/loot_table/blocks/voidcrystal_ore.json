@@ -10,7 +10,16 @@
             {
               "type": "minecraft:item",
               "condition": "minecraft:tool/can_silk_touch",
-              "name": "sails:voidcrystal_ore_p1"
+              "name": "sails:voidcrystal_ore",
+              "modifier": [
+                {
+                  "type": "minecraft:copy_state",
+                  "block": "sails:voidcrystal_ore",
+                  "properties": [
+                    "preset"
+                  ]
+                }
+              ]
             },
             {
               "type": "minecraft:item",
@@ -31,5 +40,5 @@
       ]
     }
   ],
-  "random_sequence": "sails:blocks/voidcrystal_ore_p1"
+  "random_sequence": "sails:blocks/voidcrystal_ore"
 }

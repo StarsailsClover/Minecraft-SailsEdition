@@ -1,7 +1,7 @@
 # Drop 1 "末地回响 Echoes of the Void" — 美术 v0.5 资源包（整理入库版）
 
 > 状态：**美术定稿 v0.5（staging）**。本目录是给 dev / 打包用的完整 v0.5 美术素材与预览；
-> **v0.5 基线版已于 `26.4.1-sails.5` 正式接入** `resources/`、`patches/` 与 `content/`（见文末「接入待办」已勾选项）；远端新增的 **v0.5g-split** 与 **回响灵动画 v0.6** 尚未接入。
+> **v0.5 基线版、v0.5g-split 与回响灵动画 v0.6 均已接入** `26.4.1-sails.5` 的 `resources/`、`patches/` 与 `content/`（见文末「接入待办」已勾选项，2026-12-24 完成实机验证）。
 > 色系：**星尘夜紫（v0.4 既定 B 案，`palette.json` 未改）**。
 >
 > **v0.5g-split（最新）**：虚晶矿石与虚晶簇已拆成两个方块 —— 矿石 = 标准 16³ 满方块（6 套顶面晶脉贴图），虚晶簇 = 独立方块（模型只含立板，仅可附于矿石顶面，p5 无簇）。**给 dev 直接接入的模型 / 贴图 / blockstate 在 `split/`，先读 `split/README.md`。** 下文 `blocks/voidcrystal_ore_p0..p5.png` 合体 atlas 仅作 Blockbench 预览留档。
@@ -58,11 +58,11 @@
 ## 接入待办（dev）— 已于 `26.4.1-sails.5` 全部完成
 
 - [x] `resources/` 贴图、items、blockstates、models 更新到 v0.5（新增 id 注册 / 名字改绑 / 回响砖与两种砖的楼梯、台阶、墙；v0.5 基线版，未含下述 v0.5g-split）
-- [ ] **虚晶矿石 / 虚晶簇拆分接入**（v0.5g-split，远端新美术）：按 `split/README.md` 用 `split/ore/*` 与 `split/cluster/*`（标准满方块矿石 6 preset + 仅立板的虚晶簇 5 preset、附着规则）；旧的 `blockstates/voidcrystal_cluster.json`（facing 六向 cross 模型）与 `models/block/voidcrystal_cluster.json`（cross）替换为新模型
+- [x] **虚晶矿石 / 虚晶簇拆分接入**（v0.5g-split）：`sails:voidcrystal_ore[preset=p0..p5]` 为单个满方块（6 顶面晶脉预设 + 共用侧贴图），`sails:voidcrystal_cluster[preset=p0..p4]` 为独立方块/物品，仅可贴合同 preset 矿石顶面、放置继承预设、p5 不允许放置；`split/` 源模型坐标仍为合体预览坐标，迁入 `resources/` 时独立簇模型整体下移至方块空间 y=0（p0–p3 减 9，p4 减 11）
 - [x] `patches/client.patch` `resource-copy` 增补新文件、移除旧 `voidcrystal_lamp` 等改名项
 - [x] 配方 / 战利品 / 语言文件（zh_cn / en_us）
 - [x] 内容模块注册：`voidcrystal_frog`（FrogModel / 吃末影螨掉落蛙明灯 AI）、末影螨新生成、虚晶望远镜 2× 倍率、虚晶矛属性
 - [x] 回响灵 v0.5 晶铃水母为新骨盒模型（14 盒体 / 5 组），需 dev 在客户端建模型并挂到 `echo_wisp` 渲染器
-- [ ] 回响灵动画 v0.6：按 `anim/README.md` 给模型加 `body` 主骨（原 5 组挂其下），接入 `idle` / `fly` / `startle` 三套动画与状态机（受惊后 0.14–0.20s 触发瞬移）
+- [x] 回响灵动画 v0.6：`EchoWispModel` 新增 `body` 主骨（bell/skirt/core/chime/tendrils 挂其下），`EchoWispAnimations` / `EchoWispRenderState` 接入 `idle` / `fly` / `startle` 三套动画与状态机；玩家 4 格内或受击触发 14 tick 受惊，压缩→弹射，第 4 tick（0.2s）尝试向 8–16 格外安全落点瞬移，失败 +10 tick 重试
 
-> 实机状态（`26.4.1-sails.5`）：创造标签页、矿石六预设、方块陈列、虚晶蛙吃末影螨掉蛙明灯（含 6000 tick 冷却）、末影螨自然生成与破坏紫颂生成、虚晶望远镜 2× 变焦、回响灵晶铃水母渲染、虚晶矛攻击均已实测通过。星陨遗迹结构与世界生成仍待结构方块实机文件。
+> 实机状态（`26.4.1-sails.5`，2026-12-24 更新）：创造标签页、矿石六预设、方块陈列、虚晶蛙吃末影螨掉蛙明灯（含 6000 tick 冷却）、末影螨自然生成与破坏紫颂生成、虚晶望远镜 2× 变焦、回响灵晶铃水母渲染、虚晶矛攻击均已实测通过；**v0.5g-split** 六预设矿石展示排、矿顶晶簇对齐、破坏矿石/变更预设时上方晶簇消失并掉落自身、虚晶簇物品放置继承预设、p5 矿石与普通地面拒绝放置（不耗物品）、矿石物品随机 preset 放置、`/loot` 常规挖掘掉虚晶石均已实测；**回响灵 v0.6** 的 idle 浮沉、受惊压缩（squash）→弹射伸展（stretch）逐 tick 姿态与第 5 次 step 后瞬移（3,7 → -1.22,6.31）已通过 `/tick freeze` + `/tick step 1` 实机确认；silk touch 保留 preset 的战利品表为离线 JSON/补丁校验，未做手持附魔工具实机复核。星陨遗迹结构与世界生成仍待结构方块实机文件。

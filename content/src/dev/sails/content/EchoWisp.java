@@ -2,6 +2,9 @@ package dev.sails.content;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -23,10 +26,24 @@ import net.minecraft.world.phys.Vec3;
 
 /** Passive End wisp that circles a home point or a nearby voidcrystal cluster. */
 public class EchoWisp extends PathfinderMob {
+    /** Animation clips shared with {@link EchoWispAnimations}. */
+    public static final int ANIM_IDLE = 0;
+    public static final int ANIM_FLY = 1;
+    public static final int ANIM_STARTLE = 2;
+
     private static final double HOME_RADIUS = 16.0D;
     private static final double ORBIT_RADIUS = 8.0D;
     private static final int TELEPORT_COOLDOWN_TICKS = 30;
     private static final int PANIC_TICKS = 40;
+    private static final int STARTLE_TICKS = 14;
+    /** 0.20 s into the startle clip: the upward launch stretch where the blink happens. */
+    private static final int STARTLE_TELEPORT_TICK = 4;
+    private static final double MOVING_SPEED_SQR = 0.0025D;
+
+    private static final EntityDataAccessor<Integer> DATA_ANIM_STATE =
+            SynchedEntityData.defineId(EchoWisp.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_ANIM_TICKS =
+            SynchedEntityData.defineId(EchoWisp.class, EntityDataSerializers.INT);
 
     private BlockPos homePos;
     private BlockPos orbitCenter;
@@ -37,6 +54,35 @@ public class EchoWisp extends PathfinderMob {
     public EchoWisp(EntityType<? extends EchoWisp> type, Level level) {
         super(type, level);
         this.setNoGravity(true);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_ANIM_STATE, ANIM_IDLE);
+        builder.define(DATA_ANIM_TICKS, 0);
+    }
+
+    public int getAnimState() {
+        return this.entityData.get(DATA_ANIM_STATE);
+    }
+
+    public int getAnimTicks() {
+        return this.entityData.get(DATA_ANIM_TICKS);
+    }
+
+    private void setAnim(int state, int ticks) {
+        this.entityData.set(DATA_ANIM_STATE, state);
+        this.entityData.set(DATA_ANIM_TICKS, ticks);
+    }
+
+    /** Advances a looping clip, or resets to tick 0 when switching clips. */
+    private void advanceAnim(int state) {
+        if (this.getAnimState() == state) {
+            this.entityData.set(DATA_ANIM_TICKS, this.getAnimTicks() + 1);
+        } else {
+            this.setAnim(state, 0);
+        }
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -53,13 +99,29 @@ public class EchoWisp extends PathfinderMob {
 
     @Override
     public void aiStep() {
-        if (!this.isNoAi() && this.level() instanceof ServerLevel serverLevel) {
-            this.serverTick(serverLevel);
+        if (this.level() instanceof ServerLevel serverLevel) {
+            if (this.isNoAi()) {
+                this.serverIdleTick();
+            } else {
+                this.serverTick(serverLevel);
+            }
         }
         super.aiStep();
     }
 
+    /** NoAI wisps hover still and keep the idle loop ticking. */
+    private void serverIdleTick() {
+        if (this.getDeltaMovement().lengthSqr() > 1.0E-4D) {
+            this.setDeltaMovement(Vec3.ZERO);
+        }
+        this.advanceAnim(ANIM_IDLE);
+    }
+
     private void serverTick(ServerLevel level) {
+        if (this.getAnimState() == ANIM_STARTLE) {
+            this.tickStartle(level);
+            return;
+        }
         if (this.homePos == null) {
             this.homePos = this.blockPosition();
         }
@@ -70,9 +132,8 @@ public class EchoWisp extends PathfinderMob {
 
         Player nearest = level.getNearestPlayer(this, 4.0D);
         if (nearest != null && this.tickCount >= this.nextTeleportTick) {
-            if (this.startle(level)) {
-                return;
-            }
+            this.beginStartle();
+            return;
         }
 
         Vec3 pos = this.position();
@@ -124,6 +185,9 @@ public class EchoWisp extends PathfinderMob {
             level.sendParticles(ParticleTypes.PORTAL, this.getX(), this.getY() + 0.2D, this.getZ(),
                     1, 0.15D, 0.15D, 0.15D, 0.02D);
         }
+
+        boolean moving = this.panicTicks > 0 || this.getDeltaMovement().lengthSqr() > MOVING_SPEED_SQR;
+        this.advanceAnim(moving ? ANIM_FLY : ANIM_IDLE);
     }
 
     private BlockPos findOrbitCenter(ServerLevel level) {
@@ -146,7 +210,26 @@ public class EchoWisp extends PathfinderMob {
         return best != null ? best : origin;
     }
 
-    private boolean startle(ServerLevel level) {
+    /** Enters the one-shot startle clip; the blink itself fires mid-clip. */
+    private void beginStartle() {
+        this.setDeltaMovement(Vec3.ZERO);
+        this.setAnim(ANIM_STARTLE, 0);
+    }
+
+    private void tickStartle(ServerLevel level) {
+        int ticks = this.getAnimTicks() + 1;
+        this.setDeltaMovement(Vec3.ZERO);
+        if (ticks == STARTLE_TELEPORT_TICK) {
+            this.tryTeleport(level);
+        }
+        if (ticks >= STARTLE_TICKS) {
+            this.setAnim(ANIM_FLY, 0);
+        } else {
+            this.entityData.set(DATA_ANIM_TICKS, ticks);
+        }
+    }
+
+    private boolean tryTeleport(ServerLevel level) {
         if (this.tickCount < this.nextTeleportTick) {
             return false;
         }
@@ -203,8 +286,8 @@ public class EchoWisp extends PathfinderMob {
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         boolean hurt = super.hurtServer(level, source, amount);
-        if (hurt && this.isAlive()) {
-            this.startle(level);
+        if (hurt && this.isAlive() && this.getAnimState() != ANIM_STARTLE) {
+            this.beginStartle();
         }
         return hurt;
     }

@@ -4,23 +4,32 @@ mc-version	26.4.1
 patchset-version	26.4.1-sails.5
 # --- Sails classes (must precede hooks that reference them) ---
 class-add	content/classes/dev/sails/content/EchoWisp.class	dev/sails/content/EchoWisp.class
+class-add	content/classes/dev/sails/content/EchoWispAnimations.class	dev/sails/content/EchoWispAnimations.class
 class-add	content/classes/dev/sails/content/EchoWispModel.class	dev/sails/content/EchoWispModel.class
 class-add	content/classes/dev/sails/content/EchoWispRenderer.class	dev/sails/content/EchoWispRenderer.class
+class-add	content/classes/dev/sails/content/EchoWispRenderState.class	dev/sails/content/EchoWispRenderState.class
 class-add	content/classes/dev/sails/content/EyeOfEcho.class	dev/sails/content/EyeOfEcho.class
 class-add	content/classes/dev/sails/content/EyeOfEchoItem.class	dev/sails/content/EyeOfEchoItem.class
 class-add	content/classes/dev/sails/content/SailsBlink.class	dev/sails/content/SailsBlink.class
 class-add	content/classes/dev/sails/content/SailsClient.class	dev/sails/content/SailsClient.class
 class-add	content/classes/dev/sails/content/SailsClientHooks.class	dev/sails/content/SailsClientHooks.class
+class-add	content/classes/dev/sails/content/SailsClusterBlock.class	dev/sails/content/SailsClusterBlock.class
+class-add	content/classes/dev/sails/content/SailsClusterBlockItem.class	dev/sails/content/SailsClusterBlockItem.class
 class-add	content/classes/dev/sails/content/SailsContent.class	dev/sails/content/SailsContent.class
 class-add	content/classes/dev/sails/content/SailsEndermiteSpawn.class	dev/sails/content/SailsEndermiteSpawn.class
 class-add	content/classes/dev/sails/content/SailsHooks.class	dev/sails/content/SailsHooks.class
 class-add	content/classes/dev/sails/content/SailsLampBlock.class	dev/sails/content/SailsLampBlock.class
 class-add	content/classes/dev/sails/content/SailsMobEffect.class	dev/sails/content/SailsMobEffect.class
+class-add	content/classes/dev/sails/content/SailsOreBlock.class	dev/sails/content/SailsOreBlock.class
+class-add	content/classes/dev/sails/content/SailsOreBlockItem.class	dev/sails/content/SailsOreBlockItem.class
 class-add	content/classes/dev/sails/content/SailsStairBlock.class	dev/sails/content/SailsStairBlock.class
 class-add	content/classes/dev/sails/content/VoidcrystalFrog.class	dev/sails/content/VoidcrystalFrog.class
 class-add	content/classes/dev/sails/content/VoidcrystalFrogRenderer.class	dev/sails/content/VoidcrystalFrogRenderer.class
+class-add	content/classes/dev/sails/content/VoidcrystalPreset.class	dev/sails/content/VoidcrystalPreset.class
 class-add	content/classes/dev/sails/content/VoidcrystalSpyglassItem.class	dev/sails/content/VoidcrystalSpyglassItem.class
 class-add	content/classes/net/minecraft/world/item/SailsCreativeTabGenerator.class	net/minecraft/world/item/SailsCreativeTabGenerator.class
+# --- Sails classes (must precede hooks that reference them) ---
+# --- Sails classes (must precede hooks that reference them) ---
 # --- Sails classes (must precede hooks that reference them) ---
 # --- Sails classes (must precede hooks that reference them) ---
 # --- Sails classes (must precede hooks that reference them) ---
@@ -77,6 +86,10 @@ hook-inject	net/minecraft/world/level/block/Block	playerDestroy	(Lnet/minecraft/
 # Resources (assets + data).
 
 # Resources (assets + data).
+
+# Resources (assets + data).
+
+# Resources (assets + data).
 resource-copy	resources/assets/sails/blockstates/chiseled_voidcrystal_bricks.json	assets/sails/blockstates/chiseled_voidcrystal_bricks.json
 resource-copy	resources/assets/sails/blockstates/echo_brick_slab.json	assets/sails/blockstates/echo_brick_slab.json
 resource-copy	resources/assets/sails/blockstates/echo_brick_stairs.json	assets/sails/blockstates/echo_brick_stairs.json
@@ -89,12 +102,7 @@ resource-copy	resources/assets/sails/blockstates/voidcrystal_brick_wall.json	ass
 resource-copy	resources/assets/sails/blockstates/voidcrystal_bricks.json	assets/sails/blockstates/voidcrystal_bricks.json
 resource-copy	resources/assets/sails/blockstates/voidcrystal_cluster.json	assets/sails/blockstates/voidcrystal_cluster.json
 resource-copy	resources/assets/sails/blockstates/voidcrystal_froglight.json	assets/sails/blockstates/voidcrystal_froglight.json
-resource-copy	resources/assets/sails/blockstates/voidcrystal_ore_p0.json	assets/sails/blockstates/voidcrystal_ore_p0.json
-resource-copy	resources/assets/sails/blockstates/voidcrystal_ore_p1.json	assets/sails/blockstates/voidcrystal_ore_p1.json
-resource-copy	resources/assets/sails/blockstates/voidcrystal_ore_p2.json	assets/sails/blockstates/voidcrystal_ore_p2.json
-resource-copy	resources/assets/sails/blockstates/voidcrystal_ore_p3.json	assets/sails/blockstates/voidcrystal_ore_p3.json
-resource-copy	resources/assets/sails/blockstates/voidcrystal_ore_p4.json	assets/sails/blockstates/voidcrystal_ore_p4.json
-resource-copy	resources/assets/sails/blockstates/voidcrystal_ore_p5.json	assets/sails/blockstates/voidcrystal_ore_p5.json
+resource-copy	resources/assets/sails/blockstates/voidcrystal_ore.json	assets/sails/blockstates/voidcrystal_ore.json
 resource-copy	resources/assets/sails/items/chiseled_voidcrystal_bricks.json	assets/sails/items/chiseled_voidcrystal_bricks.json
 resource-copy	resources/assets/sails/items/chorus_fruit_stew.json	assets/sails/items/chorus_fruit_stew.json
 resource-copy	resources/assets/sails/items/chorus_mushroom_stew.json	assets/sails/items/chorus_mushroom_stew.json
@@ -117,12 +125,7 @@ resource-copy	resources/assets/sails/items/voidcrystal_bricks.json	assets/sails/
 resource-copy	resources/assets/sails/items/voidcrystal_cluster.json	assets/sails/items/voidcrystal_cluster.json
 resource-copy	resources/assets/sails/items/voidcrystal_frog_spawn_egg.json	assets/sails/items/voidcrystal_frog_spawn_egg.json
 resource-copy	resources/assets/sails/items/voidcrystal_froglight.json	assets/sails/items/voidcrystal_froglight.json
-resource-copy	resources/assets/sails/items/voidcrystal_ore_p0.json	assets/sails/items/voidcrystal_ore_p0.json
-resource-copy	resources/assets/sails/items/voidcrystal_ore_p1.json	assets/sails/items/voidcrystal_ore_p1.json
-resource-copy	resources/assets/sails/items/voidcrystal_ore_p2.json	assets/sails/items/voidcrystal_ore_p2.json
-resource-copy	resources/assets/sails/items/voidcrystal_ore_p3.json	assets/sails/items/voidcrystal_ore_p3.json
-resource-copy	resources/assets/sails/items/voidcrystal_ore_p4.json	assets/sails/items/voidcrystal_ore_p4.json
-resource-copy	resources/assets/sails/items/voidcrystal_ore_p5.json	assets/sails/items/voidcrystal_ore_p5.json
+resource-copy	resources/assets/sails/items/voidcrystal_ore.json	assets/sails/items/voidcrystal_ore.json
 resource-copy	resources/assets/sails/items/voidcrystal_spear.json	assets/sails/items/voidcrystal_spear.json
 resource-copy	resources/assets/sails/items/voidcrystal_spyglass.json	assets/sails/items/voidcrystal_spyglass.json
 resource-copy	resources/assets/sails/lang/en_us.json	assets/sails/lang/en_us.json
@@ -149,7 +152,11 @@ resource-copy	resources/assets/sails/models/block/voidcrystal_brick_wall_post.js
 resource-copy	resources/assets/sails/models/block/voidcrystal_brick_wall_side.json	assets/sails/models/block/voidcrystal_brick_wall_side.json
 resource-copy	resources/assets/sails/models/block/voidcrystal_brick_wall_side_tall.json	assets/sails/models/block/voidcrystal_brick_wall_side_tall.json
 resource-copy	resources/assets/sails/models/block/voidcrystal_bricks.json	assets/sails/models/block/voidcrystal_bricks.json
-resource-copy	resources/assets/sails/models/block/voidcrystal_cluster.json	assets/sails/models/block/voidcrystal_cluster.json
+resource-copy	resources/assets/sails/models/block/voidcrystal_cluster_p0.json	assets/sails/models/block/voidcrystal_cluster_p0.json
+resource-copy	resources/assets/sails/models/block/voidcrystal_cluster_p1.json	assets/sails/models/block/voidcrystal_cluster_p1.json
+resource-copy	resources/assets/sails/models/block/voidcrystal_cluster_p2.json	assets/sails/models/block/voidcrystal_cluster_p2.json
+resource-copy	resources/assets/sails/models/block/voidcrystal_cluster_p3.json	assets/sails/models/block/voidcrystal_cluster_p3.json
+resource-copy	resources/assets/sails/models/block/voidcrystal_cluster_p4.json	assets/sails/models/block/voidcrystal_cluster_p4.json
 resource-copy	resources/assets/sails/models/block/voidcrystal_froglight.json	assets/sails/models/block/voidcrystal_froglight.json
 resource-copy	resources/assets/sails/models/block/voidcrystal_ore_p0.json	assets/sails/models/block/voidcrystal_ore_p0.json
 resource-copy	resources/assets/sails/models/block/voidcrystal_ore_p1.json	assets/sails/models/block/voidcrystal_ore_p1.json
@@ -176,15 +183,18 @@ resource-copy	resources/assets/sails/textures/block/chiseled_voidcrystal_bricks.
 resource-copy	resources/assets/sails/textures/block/echo_bricks.png	assets/sails/textures/block/echo_bricks.png
 resource-copy	resources/assets/sails/textures/block/voidcrystal_block.png	assets/sails/textures/block/voidcrystal_block.png
 resource-copy	resources/assets/sails/textures/block/voidcrystal_bricks.png	assets/sails/textures/block/voidcrystal_bricks.png
-resource-copy	resources/assets/sails/textures/block/voidcrystal_cluster.png	assets/sails/textures/block/voidcrystal_cluster.png
+resource-copy	resources/assets/sails/textures/block/voidcrystal_cluster_full.png	assets/sails/textures/block/voidcrystal_cluster_full.png
+resource-copy	resources/assets/sails/textures/block/voidcrystal_cluster_half.png	assets/sails/textures/block/voidcrystal_cluster_half.png
+resource-copy	resources/assets/sails/textures/block/voidcrystal_cluster_mini.png	assets/sails/textures/block/voidcrystal_cluster_mini.png
 resource-copy	resources/assets/sails/textures/block/voidcrystal_froglight_side.png	assets/sails/textures/block/voidcrystal_froglight_side.png
 resource-copy	resources/assets/sails/textures/block/voidcrystal_froglight_top.png	assets/sails/textures/block/voidcrystal_froglight_top.png
-resource-copy	resources/assets/sails/textures/block/voidcrystal_ore_p0.png	assets/sails/textures/block/voidcrystal_ore_p0.png
-resource-copy	resources/assets/sails/textures/block/voidcrystal_ore_p1.png	assets/sails/textures/block/voidcrystal_ore_p1.png
-resource-copy	resources/assets/sails/textures/block/voidcrystal_ore_p2.png	assets/sails/textures/block/voidcrystal_ore_p2.png
-resource-copy	resources/assets/sails/textures/block/voidcrystal_ore_p3.png	assets/sails/textures/block/voidcrystal_ore_p3.png
-resource-copy	resources/assets/sails/textures/block/voidcrystal_ore_p4.png	assets/sails/textures/block/voidcrystal_ore_p4.png
-resource-copy	resources/assets/sails/textures/block/voidcrystal_ore_p5.png	assets/sails/textures/block/voidcrystal_ore_p5.png
+resource-copy	resources/assets/sails/textures/block/voidcrystal_ore_p0_top.png	assets/sails/textures/block/voidcrystal_ore_p0_top.png
+resource-copy	resources/assets/sails/textures/block/voidcrystal_ore_p1_top.png	assets/sails/textures/block/voidcrystal_ore_p1_top.png
+resource-copy	resources/assets/sails/textures/block/voidcrystal_ore_p2_top.png	assets/sails/textures/block/voidcrystal_ore_p2_top.png
+resource-copy	resources/assets/sails/textures/block/voidcrystal_ore_p3_top.png	assets/sails/textures/block/voidcrystal_ore_p3_top.png
+resource-copy	resources/assets/sails/textures/block/voidcrystal_ore_p4_top.png	assets/sails/textures/block/voidcrystal_ore_p4_top.png
+resource-copy	resources/assets/sails/textures/block/voidcrystal_ore_p5_top.png	assets/sails/textures/block/voidcrystal_ore_p5_top.png
+resource-copy	resources/assets/sails/textures/block/voidcrystal_ore_side.png	assets/sails/textures/block/voidcrystal_ore_side.png
 resource-copy	resources/assets/sails/textures/entity/echo_wisp.png	assets/sails/textures/entity/echo_wisp.png
 resource-copy	resources/assets/sails/textures/entity/voidcrystal_frog.png	assets/sails/textures/entity/voidcrystal_frog.png
 resource-copy	resources/assets/sails/textures/item/chorus_fruit_stew.png	assets/sails/textures/item/chorus_fruit_stew.png
@@ -216,12 +226,7 @@ resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_brick_wall.json
 resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_bricks.json	data/sails/loot_table/blocks/voidcrystal_bricks.json
 resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_cluster.json	data/sails/loot_table/blocks/voidcrystal_cluster.json
 resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_froglight.json	data/sails/loot_table/blocks/voidcrystal_froglight.json
-resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_ore_p0.json	data/sails/loot_table/blocks/voidcrystal_ore_p0.json
-resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_ore_p1.json	data/sails/loot_table/blocks/voidcrystal_ore_p1.json
-resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_ore_p2.json	data/sails/loot_table/blocks/voidcrystal_ore_p2.json
-resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_ore_p3.json	data/sails/loot_table/blocks/voidcrystal_ore_p3.json
-resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_ore_p4.json	data/sails/loot_table/blocks/voidcrystal_ore_p4.json
-resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_ore_p5.json	data/sails/loot_table/blocks/voidcrystal_ore_p5.json
+resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_ore.json	data/sails/loot_table/blocks/voidcrystal_ore.json
 resource-copy	resources/data/sails/loot_table/entities/echo_wisp.json	data/sails/loot_table/entities/echo_wisp.json
 resource-copy	resources/data/sails/recipe/brewing/lingering_potion_blink_from_dragon_breath.json	data/sails/recipe/brewing/lingering_potion_blink_from_dragon_breath.json
 resource-copy	resources/data/sails/recipe/brewing/lingering_potion_long_blink_from_dragon_breath.json	data/sails/recipe/brewing/lingering_potion_long_blink_from_dragon_breath.json

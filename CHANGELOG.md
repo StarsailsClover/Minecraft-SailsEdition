@@ -58,6 +58,46 @@ All notable changes to Minecraft Sails Edition are documented in this file.
     100 max health reduced to 5.0 by a single hit). Starfall ruins structure
     and worldgen are still pending the in-game structure files.
 
+### Added — 2026-12-24 (v0.5g-split + Echo Wisp animation v0.6)
+
+- **Split voidcrystal ore / cluster (art v0.5g-split)**:
+  - `sails:voidcrystal_ore[preset=p0..p5]` is now one full-cube block with six
+    weighted top-vein presets and a shared side texture (replaces the six
+    `voidcrystal_ore_p0..p5` blocks/items/models); `VoidcrystalPreset` defines
+    weights p0 30 / p1 25 / p2 25 / p3 12 / p4 15 / p5 18.
+  - `sails:voidcrystal_cluster[preset=p0..p4]` is a standalone block + item whose
+    models contain only the crystal plates (`full` / `half` / `mini`); it can only
+    survive on top of an ore with the same preset, inherits the ore preset when
+    placed from the item, is rejected on p5 ore and non-ore ground (item not
+    consumed), and disappears when its supporting ore changes or breaks.
+  - Independent cluster models exported from the combined preview were shifted
+    down into block space (`y -= 9` for p0–p3, `y -= 11` for p4) in `resources/`;
+    `SailsClusterBlock` hit shapes match the 7/16-high plates for p0–p3 and the
+    5/16-high p4 mini plate.
+  - Loot: ore drops `sails:voidcrystal` (fortune + explosion decay) and silk touch
+    copies its `preset` via `copy_state`; cluster drops itself. 13 block loot
+    tables, 13 blockstates, 34 block models, 16 block textures; pickaxe/iron-tool
+    tag patches and `zh_cn` / `en_us` entries updated.
+- **Echo Wisp animation v0.6**:
+  - `EchoWispModel` adds a `body` root bone above bell / skirt / core / chime /
+    tendrils; `EchoWispAnimations` samples the art v0.6 keyframes (`idle` 48 t
+    loop, `fly` 24 t loop, `startle` 14 t one-shot) and `EchoWispRenderState`
+    carries the current clip + ticks to the renderer.
+  - `EchoWisp` state machine: `NoAI` stays in `idle`; moving plays `fly`; a player
+    within 4 blocks or `hurtServer` triggers `startle`. During startle velocity is
+    frozen, the body squashes then stretches, and on tick 4 (~0.2 s) it attempts a
+    teleport 8–16 blocks to a safe landing spot (up to 8 attempts; failure retries
+    10 ticks later; 30-tick teleport cooldown, 40-tick panic flight).
+  - `patches/client.patch` / `patches/server.patch` regenerated for the new classes
+    and resources (patched jar SHA-1 `5c20dcd966a84384201462b850e3b689d8cb5b8a`).
+  - Live verification on `sails-26.4` (26.4.1) via Despotes native-26.4.1 HTTP:
+    six-preset ore + cluster showcase aligned on ore tops, ore/cluster break
+    drops, cluster placement preset inheritance, p5/ground placement rejection,
+    random ore preset placement, `/loot` normal ore mining dropping `voidcrystal`;
+    `/tick freeze` + `/tick step 1` captured Echo Wisp idle → startle squash →
+    launch stretch frames and teleport at step 6 (3,7 → -1.22,6.31). Silk touch
+    copy_state was validated offline only, not with an enchanted tool in-game.
+
 ### Added (v0.4 foundation)
 
 - **Drop 1 "Echoes of the Void" art drop v0.4** (palette B "星尘夜紫" / Stardust Night Purple):

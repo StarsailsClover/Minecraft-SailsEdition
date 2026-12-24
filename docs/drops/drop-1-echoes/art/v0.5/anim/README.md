@@ -2,7 +2,7 @@
 
 > 对象：回响灵 `sails:echo_wisp`（v0.5「晶铃水母」造型，贴图 `echo_wisp_v05b.png` 64×64）。
 > 内容：Blockbench 工程 `echo_wisp_anim_v0.6.bbmodel`（含贴图与 3 套动画）、关键帧数据 `echo_wisp_animation_v0.6.json`、动态预览 GIF ×3、分镜板 `wisp_anim_storyboard.png`。
-> 状态：**仅美术预览 / 交接，未改 `resources/`、`content/`**。
+> 状态：**已接入** `26.4.1-sails.5`（2026-12-24）：`content/src/dev/sails/content/EchoWispModel.java` 增加 `body` 主骨，`EchoWispAnimations.java` / `EchoWispRenderState.java` 按本表关键帧驱动，`EchoWisp.java` 状态机控制 idle / fly / startle 与瞬移时机；实机逐 tick 验证通过。
 
 ## 1. Rig（与 v0.5 几何完全一致，仅加一根主骨）
 
@@ -61,7 +61,7 @@
 
 ## 5. 给 dev 的接入待办
 
-- [ ] 给 `EchoWispRenderer` 的模型加 `body` 根骨骼（或等价变换根），原五组挂到 `body` 下；几何/UV/贴图不变。
-- [ ] 实现三套动画并按状态机切换（idle / fly / startle，时长与 tick 见上表）。
-- [ ] `startle` 触发点接「玩家 4 格内 / 受击」并绑定瞬移时机（建议 0.14–0.20 s）。
-- [ ] 现有 `EchoWispRenderer` 若用原版 Allay 模型，需要换成 v0.5 晶铃水母几何（见 `art/v0.5/entity/echo_wisp.png` + 本工程 `rig.cubes_by_bone` 的 14 个 box）。
+- [x] 给 `EchoWispRenderer` 的模型加 `body` 根骨骼（或等价变换根），原五组挂到 `body` 下；几何/UV/贴图不变。
+- [x] 实现三套动画并按状态机切换（idle / fly / startle，时长与 tick 见上表）。
+- [x] `startle` 触发点接「玩家 4 格内 / 受击」并绑定瞬移时机（实现为 startle 第 4 tick，即 0.20s，尝试 8–16 格安全落点瞬移）。
+- [x] 现有 `EchoWispRenderer` 若用原版 Allay 模型，需要换成 v0.5 晶铃水母几何（见 `art/v0.5/entity/echo_wisp.png` + 本工程 `rig.cubes_by_bone` 的 14 个 box）。

@@ -7,15 +7,22 @@ class-add	content/classes/dev/sails/content/EchoWisp.class	dev/sails/content/Ech
 class-add	content/classes/dev/sails/content/EyeOfEcho.class	dev/sails/content/EyeOfEcho.class
 class-add	content/classes/dev/sails/content/EyeOfEchoItem.class	dev/sails/content/EyeOfEchoItem.class
 class-add	content/classes/dev/sails/content/SailsBlink.class	dev/sails/content/SailsBlink.class
+class-add	content/classes/dev/sails/content/SailsClusterBlock.class	dev/sails/content/SailsClusterBlock.class
+class-add	content/classes/dev/sails/content/SailsClusterBlockItem.class	dev/sails/content/SailsClusterBlockItem.class
 class-add	content/classes/dev/sails/content/SailsContent.class	dev/sails/content/SailsContent.class
 class-add	content/classes/dev/sails/content/SailsEndermiteSpawn.class	dev/sails/content/SailsEndermiteSpawn.class
 class-add	content/classes/dev/sails/content/SailsHooks.class	dev/sails/content/SailsHooks.class
 class-add	content/classes/dev/sails/content/SailsLampBlock.class	dev/sails/content/SailsLampBlock.class
 class-add	content/classes/dev/sails/content/SailsMobEffect.class	dev/sails/content/SailsMobEffect.class
+class-add	content/classes/dev/sails/content/SailsOreBlock.class	dev/sails/content/SailsOreBlock.class
+class-add	content/classes/dev/sails/content/SailsOreBlockItem.class	dev/sails/content/SailsOreBlockItem.class
 class-add	content/classes/dev/sails/content/SailsStairBlock.class	dev/sails/content/SailsStairBlock.class
 class-add	content/classes/dev/sails/content/VoidcrystalFrog.class	dev/sails/content/VoidcrystalFrog.class
+class-add	content/classes/dev/sails/content/VoidcrystalPreset.class	dev/sails/content/VoidcrystalPreset.class
 class-add	content/classes/dev/sails/content/VoidcrystalSpyglassItem.class	dev/sails/content/VoidcrystalSpyglassItem.class
 class-add	content/classes/net/minecraft/world/item/SailsCreativeTabGenerator.class	net/minecraft/world/item/SailsCreativeTabGenerator.class
+# --- Sails server classes (must precede hooks that reference them) ---
+# --- Sails server classes (must precede hooks that reference them) ---
 # --- Sails server classes (must precede hooks that reference them) ---
 # --- Sails server classes (must precede hooks that reference them) ---
 # --- Sails server classes (must precede hooks that reference them) ---
@@ -48,6 +55,10 @@ hook-inject	net/minecraft/world/level/block/Block	playerDestroy	(Lnet/minecraft/
 # Data resources (recipes, loot tables, tags).
 
 # Data resources (recipes, loot tables, tags).
+
+# Data resources (recipes, loot tables, tags).
+
+# Data resources (recipes, loot tables, tags).
 resource-copy	resources/data/sails/loot_table/blocks/chiseled_voidcrystal_bricks.json	data/sails/loot_table/blocks/chiseled_voidcrystal_bricks.json
 resource-copy	resources/data/sails/loot_table/blocks/echo_brick_slab.json	data/sails/loot_table/blocks/echo_brick_slab.json
 resource-copy	resources/data/sails/loot_table/blocks/echo_brick_stairs.json	data/sails/loot_table/blocks/echo_brick_stairs.json
@@ -60,12 +71,7 @@ resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_brick_wall.json
 resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_bricks.json	data/sails/loot_table/blocks/voidcrystal_bricks.json
 resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_cluster.json	data/sails/loot_table/blocks/voidcrystal_cluster.json
 resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_froglight.json	data/sails/loot_table/blocks/voidcrystal_froglight.json
-resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_ore_p0.json	data/sails/loot_table/blocks/voidcrystal_ore_p0.json
-resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_ore_p1.json	data/sails/loot_table/blocks/voidcrystal_ore_p1.json
-resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_ore_p2.json	data/sails/loot_table/blocks/voidcrystal_ore_p2.json
-resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_ore_p3.json	data/sails/loot_table/blocks/voidcrystal_ore_p3.json
-resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_ore_p4.json	data/sails/loot_table/blocks/voidcrystal_ore_p4.json
-resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_ore_p5.json	data/sails/loot_table/blocks/voidcrystal_ore_p5.json
+resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_ore.json	data/sails/loot_table/blocks/voidcrystal_ore.json
 resource-copy	resources/data/sails/loot_table/entities/echo_wisp.json	data/sails/loot_table/entities/echo_wisp.json
 resource-copy	resources/data/sails/recipe/brewing/lingering_potion_blink_from_dragon_breath.json	data/sails/recipe/brewing/lingering_potion_blink_from_dragon_breath.json
 resource-copy	resources/data/sails/recipe/brewing/lingering_potion_long_blink_from_dragon_breath.json	data/sails/recipe/brewing/lingering_potion_long_blink_from_dragon_breath.json
