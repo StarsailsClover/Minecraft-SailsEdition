@@ -92,29 +92,30 @@ public class EchoPortalRuinPiece extends StructurePiece {
     private static final int RUIN_FRAME_WIDTH = 4;
     private static final int RUIN_FRAME_HEIGHT = 5;
     /**
-     * 三种 4×5 外轮廓矩形门框砌法（从顶行 y=+4 到底行 y=0，宽 4 列映射为 x=-2..1，门框平面 z=0）。
-     * O=黑曜石 E=回响砖 B=虚晶砖 V=虚晶块 C=雕纹虚晶砖 .=内部 2×3 门洞
+     * 三种 4×5 外轮廓的残破门框砌法（从顶行 y=+4 到底行 y=0，宽 4 列映射为 x=-2..1，门框平面 z=0）。
+     * O=黑曜石 E=回响砖 B=虚晶砖 V=虚晶块 C=雕纹虚晶砖 .=内部 2×3 门洞或残破缺口（不放置）。
+     * 三套都保留落地门楣与四材质，但分别断角 / 咬口 / 断肩，避免再读成完整矩形门。
      */
     private static final String[][] RUIN_FRAME_VARIANTS = {
-            { // 黑曜石角柱 + 混砌残门
-                    "OEBO",
-                    "V..O",
+            { // 断角残门：右上角缺失、右柱上段断开，只剩地面起的下半截残柱
+                    "OEB.",
+                    "V...",
                     "O..E",
                     "B..B",
                     "OEVO"
             },
-            { // 虚晶主导的缺角配色
+            { // 咬口残门：右柱中上段缺两格，顶梁仍由完整左柱支撑
                     "BVEO",
-                    "V..B",
-                    "E..V",
+                    "V...",
+                    "E...",
                     "B..O",
                     "OBEV"
             },
-            { // 回响砖主导的倾斜配色
+            { // 断肩残门：左柱上段缺一格，左上角挂在顶梁上，下段成为残柱
                     "EOBV",
+                    "...E",
                     "O..E",
                     "B..O",
-                    "E..V",
                     "BVOE"
             }
     };
@@ -1021,7 +1022,7 @@ public class EchoPortalRuinPiece extends StructurePiece {
             }
         }
 
-        // 2. 4×5 外轮廓矩形门框（四角共享，内部 2×3 门洞）：回响砖 / 虚晶块 / 虚晶砖 / 黑曜石。
+        // 2. 4×5 外轮廓残破门框（四角共享，内部 2×3 门洞）：回响砖 / 虚晶块 / 虚晶砖 / 黑曜石。
         String[] frame = RUIN_FRAME_VARIANTS[variant];
         for (int row = 0; row < RUIN_FRAME_HEIGHT; row++) {
             int localY = RUIN_FRAME_TOP - row;
@@ -1175,8 +1176,8 @@ public class EchoPortalRuinPiece extends StructurePiece {
         putRuinLocal(local, 0, y, 0, light);
         switch (variant) {
             case 0 -> {
+                // 右上角已缺，右侧不再放台阶，残冠随断角向左侧倾斜。
                 putRuinLocal(local, -2, y, 0, ruinStairs(SailsContent.ECHO_BRICK_STAIRS, Direction.EAST));
-                putRuinLocal(local, 1, y, 0, ruinStairs(SailsContent.VOIDCRYSTAL_BRICK_STAIRS, Direction.WEST));
                 putRuinLocal(local, -1, y + 1, 0, ruinSlab(SailsContent.ECHO_BRICK_SLAB));
             }
             case 1 -> {
@@ -1220,64 +1221,34 @@ public class EchoPortalRuinPiece extends StructurePiece {
 
     /**
      * 平台外圈地面：约一半变体在环带铺一片末地石碎板，另一半变体布置更多带虚晶簇的虚晶矿石；
-     * 两种变体都会在平台外环生成少量虚晶矿石+同 preset 虚晶簇。
+     * 两种变体都会在平台外环生成带同 preset 虚晶簇的虚晶矿石，并优先保证正面 1 处、左右两侧各 1 处，
+     * 再按目标数量补足，避免矿簇藏在门框背面看不到。
      */
     private static void appendRuinGround(List<Placement> placements, RandomSource random,
                                          Map<Long, IslandColumn> columns, Set<Long> waterCells,
                                          Map<Long, BlockState> treeCells, int centerX, int centerZ,
                                          Rotation rotation, boolean oreGround, Set<Long> groundUsed) {
-        double minSqr = 25.0D; // 平台边框外的环带起点
-        double maxRadius = EchoPortalRuinStructure.RUIN_CLEAR_RADIUS + 0.8D;
-        double maxSqr = maxRadius * maxRadius;
-        int oreTarget = oreGround ? 4 + random.nextInt(3) : 1 + random.nextInt(2);
+        int oreTarget = oreGround ? 5 + random.nextInt(3) : 3 + random.nextInt(2);
         List<int[]> oreSpots = new ArrayList<>();
-        for (int attempts = 0; attempts < 500 && oreSpots.size() < oreTarget; attempts++) {
-            int ldx = random.nextInt(15) - 7;
-            int ldz = random.nextInt(15) - 7;
-            double r2 = ldx * (double) ldx + ldz * (double) ldz;
-            if (r2 < minSqr || r2 > maxSqr) {
-                continue;
+        // 先锁定正面视野内的 1 处，再在左右两侧各放 1 处，剩余的用通用环带补足。
+        tryAppendOreSpot(placements, random, columns, waterCells, treeCells, centerX, centerZ,
+                rotation, oreSpots, groundUsed, 1);
+        int firstSide = random.nextBoolean() ? 2 : 3;
+        tryAppendOreSpot(placements, random, columns, waterCells, treeCells, centerX, centerZ,
+                rotation, oreSpots, groundUsed, firstSide);
+        tryAppendOreSpot(placements, random, columns, waterCells, treeCells, centerX, centerZ,
+                rotation, oreSpots, groundUsed, firstSide == 2 ? 3 : 2);
+        for (int placed = oreSpots.size(); placed < oreTarget; placed++) {
+            if (!tryAppendOreSpot(placements, random, columns, waterCells, treeCells, centerX, centerZ,
+                    rotation, oreSpots, groundUsed, 0)) {
+                break;
             }
-            if (Math.abs(ldx) <= RUIN_PLATFORM_RADIUS && Math.abs(ldz) <= RUIN_PLATFORM_RADIUS) {
-                continue;
-            }
-            BlockPos rotated = new BlockPos(ldx, 0, ldz).rotate(rotation);
-            int rdx = rotated.getX();
-            int rdz = rotated.getZ();
-            Long lookup = packColumn(rdx, rdz);
-            IslandColumn column = columns.get(lookup);
-            if (column == null || column.thickness < 2 || waterCells.contains(lookup)) {
-                continue;
-            }
-            int wx = centerX + rdx;
-            int wz = centerZ + rdz;
-            int wy = column.surfaceY;
-            if (treeCells.containsKey(new BlockPos(wx, wy, wz).asLong())
-                    || treeCells.containsKey(new BlockPos(wx, wy + 1, wz).asLong())) {
-                continue;
-            }
-            boolean tooClose = false;
-            for (int[] spot : oreSpots) {
-                int ddx = rdx - spot[0];
-                int ddz = rdz - spot[1];
-                if (ddx * ddx + ddz * ddz < 4) {
-                    tooClose = true;
-                    break;
-                }
-            }
-            if (tooClose) {
-                continue;
-            }
-            oreSpots.add(new int[]{rdx, rdz});
-            groundUsed.add(lookup);
-            VoidcrystalPreset preset = VoidcrystalPreset.values()[random.nextInt(5)];
-            placements.add(new Placement(wx, wy, wz,
-                    SailsContent.VOIDCRYSTAL_ORE.defaultBlockState().setValue(SailsOreBlock.PRESET, preset)));
-            placements.add(new Placement(wx, wy + 1, wz,
-                    SailsContent.VOIDCRYSTAL_CLUSTER.defaultBlockState().setValue(SailsClusterBlock.PRESET, preset)));
         }
 
         // 末地石铺地：外环铺散落的末地石砖 / 紫珀 / 回响砖碎板（岛面本身已是末地石）。
+        double minSqr = 25.0D;
+        double maxRadius = EchoPortalRuinStructure.RUIN_CLEAR_RADIUS + 0.8D;
+        double maxSqr = maxRadius * maxRadius;
         int debrisTarget = oreGround ? 3 : 6;
         int debrisPlaced = 0;
         for (int attempts = 0; attempts < 400 && debrisPlaced < debrisTarget; attempts++) {
@@ -1325,6 +1296,78 @@ public class EchoPortalRuinPiece extends StructurePiece {
             groundUsed.add(lookup);
             debrisPlaced++;
         }
+    }
+
+    /**
+     * 在平台外环带尝试放置 1 处虚晶矿石 + 同 preset 虚晶簇。
+     * sector：0 任意环带，1 正面（本地 +z），2 左侧（本地 -x），3 右侧（本地 +x），4 背面（本地 -z）。
+     */
+    private static boolean tryAppendOreSpot(List<Placement> placements, RandomSource random,
+                                            Map<Long, IslandColumn> columns, Set<Long> waterCells,
+                                            Map<Long, BlockState> treeCells, int centerX, int centerZ,
+                                            Rotation rotation, List<int[]> oreSpots, Set<Long> groundUsed,
+                                            int sector) {
+        double minSqr = 25.0D; // 平台边框外的环带起点
+        double maxRadius = EchoPortalRuinStructure.RUIN_CLEAR_RADIUS + 0.8D;
+        double maxSqr = maxRadius * maxRadius;
+        int attempts = sector == 0 ? 500 : 350;
+        for (int attempt = 0; attempt < attempts; attempt++) {
+            int ldx = random.nextInt(15) - 7;
+            int ldz = random.nextInt(15) - 7;
+            double r2 = ldx * (double) ldx + ldz * (double) ldz;
+            if (r2 < minSqr || r2 > maxSqr) {
+                continue;
+            }
+            if (Math.abs(ldx) <= RUIN_PLATFORM_RADIUS && Math.abs(ldz) <= RUIN_PLATFORM_RADIUS) {
+                continue;
+            }
+            boolean inSector = switch (sector) {
+                case 1 -> ldz >= 3 && Math.abs(ldx) <= 3;
+                case 2 -> ldx <= -4 && ldz <= 3;
+                case 3 -> ldx >= 4 && ldz <= 3;
+                case 4 -> ldz <= -3;
+                default -> true;
+            };
+            if (!inSector) {
+                continue;
+            }
+            BlockPos rotated = new BlockPos(ldx, 0, ldz).rotate(rotation);
+            int rdx = rotated.getX();
+            int rdz = rotated.getZ();
+            Long lookup = packColumn(rdx, rdz);
+            IslandColumn column = columns.get(lookup);
+            if (column == null || column.thickness < 2 || waterCells.contains(lookup)) {
+                continue;
+            }
+            int wx = centerX + rdx;
+            int wz = centerZ + rdz;
+            int wy = column.surfaceY;
+            if (treeCells.containsKey(new BlockPos(wx, wy, wz).asLong())
+                    || treeCells.containsKey(new BlockPos(wx, wy + 1, wz).asLong())) {
+                continue;
+            }
+            boolean tooClose = false;
+            for (int[] spot : oreSpots) {
+                int ddx = rdx - spot[0];
+                int ddz = rdz - spot[1];
+                if (ddx * ddx + ddz * ddz < 4) {
+                    tooClose = true;
+                    break;
+                }
+            }
+            if (tooClose) {
+                continue;
+            }
+            oreSpots.add(new int[]{rdx, rdz});
+            groundUsed.add(lookup);
+            VoidcrystalPreset preset = VoidcrystalPreset.values()[random.nextInt(5)];
+            placements.add(new Placement(wx, wy, wz,
+                    SailsContent.VOIDCRYSTAL_ORE.defaultBlockState().setValue(SailsOreBlock.PRESET, preset)));
+            placements.add(new Placement(wx, wy + 1, wz,
+                    SailsContent.VOIDCRYSTAL_CLUSTER.defaultBlockState().setValue(SailsClusterBlock.PRESET, preset)));
+            return true;
+        }
+        return false;
     }
 
     /**

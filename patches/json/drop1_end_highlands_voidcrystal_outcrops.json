@@ -1,0 +1,7 @@
+[
+  {
+    "op": "add",
+    "path": "/features/9/0",
+    "value": "sails:voidcrystal_outcrops"
+  }
+]

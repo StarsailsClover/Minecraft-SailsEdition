@@ -1,0 +1,20 @@
+[
+  {
+    "op": "replace",
+    "path": "/features",
+    "value": [
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [
+        "sails:voidcrystal_outcrops"
+      ]
+    ]
+  }
+]

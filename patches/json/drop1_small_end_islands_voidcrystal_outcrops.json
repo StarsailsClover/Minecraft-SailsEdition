@@ -1,0 +1,22 @@
+[
+  {
+    "op": "replace",
+    "path": "/features",
+    "value": [
+      [
+        "minecraft:end_island_decorated"
+      ],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [
+        "sails:voidcrystal_outcrops"
+      ]
+    ]
+  }
+]

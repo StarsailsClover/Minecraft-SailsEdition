@@ -218,6 +218,75 @@ All notable changes to Minecraft Sails Edition are documented in this file.
   damage at once and kill an 8-health wisp outright. This was a bug, not an
   intentional self-death mechanic.
 
+### Changed — 2026-12-26（回响传送门遗迹：门框真正残破、岛面矿簇与外岛虚晶露头）
+
+- **Echo Portal Ruin frame made genuinely broken, island ore clusters made
+  visible, and outer-End voidcrystal outcrops added — still on
+  `26.4.1-sails.5` (no version bump)**:
+  - **Broken 4×5 frame matrices**: `.` in `RUIN_FRAME_VARIANTS` now means
+    either the door opening or a missing frame block. The three variants are
+    V0 「断角残门」 `OEB. / V... / O..E / B..B / OEVO` (12 blocks; missing
+    upper-right corner and upper right-column joint), V1 「咬口残门」
+    `BVEO / V... / E... / B..O / OBEV` (12 blocks; two-block bite in the upper
+    right column), and V2 「断肩残门」 `EOBV / ...E / O..E / B..O / BVOE`
+    (13 blocks; one missing cell in the upper left column with the top-left
+    cornerstone still hanging from the top beam). Variant 0's crown drops the
+    right-hand stairs so nothing floats where the corner is missing.
+  - **Island voidcrystal ore placement** (`appendRuinGround` +
+    `tryAppendOreSpot`): targets are now 5–7 ore spots for `oreGround=true`
+    and 3–4 for `oreGround=false`. Placement first guarantees one ore in the
+    front sector (local `+z`, `ldz>=3 && |ldx|<=3`) and one on each side
+    flank (`ldx<=-4` / `ldx>=4` with `ldz<=3`), then fills the remaining ring
+    slots. Every spot places `sails:voidcrystal_ore[preset=p0..p4]` one block
+    above the island surface (`surfaceY`) with the same-preset
+    `sails:voidcrystal_cluster` directly above it, so the ore block (X veins)
+    protrudes visibly.
+  - **Outer-End natural voidcrystal outcrops**: new
+    `VoidcrystalOutcropFeature` (`sails:voidcrystal_outcrop`,
+    `MapCodec.unit`) registered as a `Feature` type in
+    `SailsContent.bootstrap`. New placed feature
+    `sails:voidcrystal_outcrops` (`rarity_filter chance=16`, `in_square`,
+    `heightmap MOTION_BLOCKING`, `biome`) injected via four biome json-patches
+    into `end_highlands`, `end_midlands`, `end_barrens` and
+    `small_end_islands` (`small_end_islands` keeps its vanilla
+    `end_island_decorated` feature at index 0); main island `the_end` is
+    excluded. On an open End-stone top (two air/replaceable cells above
+    `end_stone`) the feature places a raised `voidcrystal_ore` in the air cell
+    and a same-preset `voidcrystal_cluster` above it — **not** replacing the
+    surface end stone, so the ore block is visibly protruding — and grows a
+    1–3 block vein in nearby columns while skipping chorus plants, water and
+    non-end-stone cover.
+  - **Patches/resources**: `patches/client.patch` and `patches/server.patch`
+    add `VoidcrystalOutcropFeature.class`, the four biome json-patches and the
+    two `worldgen` resources (`feature/voidcrystal_outcrop.json`,
+    `placed_feature/voidcrystal_outcrops.json`); 39 content classes, 177
+    resource files (+ `README.md`).
+  - **Live verification (MDL/Despotes, New World)**:
+    - New ruin site `(1200888, 1197208)` (floor `y=68`, base `y=69`, rotation
+      270°, front `+x`) in `r.2345.2338.mca`: V2 frame plane `x=1200888`,
+      `z=1197207..1197210`, `y=69..73` has 13 solid cells (echo bricks 4,
+      obsidian 4, voidcrystal bricks 3, voidcrystal blocks 2) and the missing
+      cell at `(1200888,72,1197210)` with the echo-brick corner still hanging
+      at `(1200888,73,1197210)`; five raised ore+cluster pairs around the
+      island at `(1200884,68,1197213)`, `(1200887,67,1197213)`,
+      `(1200889,67,1197202)`, `(1200893,68,1197212)`,
+      `(1200894,68,1197207)` (front ore 6 blocks east of the door).
+    - First outer-End trial in `r.2345.2338.mca` (21×21 chunks) confirmed 39
+      natural ore+cluster pairs but exposed that a flush ore replacing surface
+      end stone looks like a cluster on bare end stone; after switching to the
+      raised outcrop, fresh region `r.4882.4882.mca` around
+      `(2500000, 2500000)` (17×17 chunks scanned) has 14 ores + 14 clusters,
+      all clusters one block above their ore (sample vein
+      `(2499623,59,2499608)`, `(2499623,59,2499609)`,
+      `(2499625,60,2499609)`). `/place feature sails:voidcrystal_outcrop`
+      also exercised the same placement path.
+    - Screenshots: `.devlogs/v05-probe/broken-front-clean.png`,
+      `broken-ore-front-clean.png`, `broken-island-clean.png`,
+      `outer-outcrop-natural-clean.png`; main save `World` restored and left
+      running.
+  - Updated `docs/drops/drop-1-echoes/DESIGN_CN.md` (§4.4, §6, §8),
+    `README_CN.md` and `README.md`.
+
 ### Changed — 2026-12-26（回响传送门遗迹：4×5 门框、虚晶蛙明灯冠饰与末地烛）
 
 - **Echo Portal Ruin frame refined to 4×5, still on `26.4.1-sails.5`**:

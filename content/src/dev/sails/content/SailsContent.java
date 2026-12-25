@@ -358,6 +358,8 @@ public final class SailsContent {
                         .clientTrackingRange(10));
         ECHO_PORTAL_RUIN_STRUCTURE_TYPE = Registry.register(BuiltInRegistries.STRUCTURE_TYPE,
                 id("echo_portal_ruin"), EchoPortalRuinStructure.TYPE);
+        Registry.register(BuiltInRegistries.FEATURE_TYPE,
+                id("voidcrystal_outcrop"), VoidcrystalOutcropFeature.CODEC);
         ECHO_PORTAL_RUIN_PIECE_TYPE = Registry.register(BuiltInRegistries.STRUCTURE_PIECE,
                 id("echo_portal_ruin"),
                 (StructurePieceType.ContextlessType) EchoPortalRuinPiece::new);

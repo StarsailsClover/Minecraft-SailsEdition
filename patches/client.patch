@@ -26,6 +26,7 @@ class-add	content/classes/dev/sails/content/SailsOreBlockItem.class	dev/sails/co
 class-add	content/classes/dev/sails/content/SailsStairBlock.class	dev/sails/content/SailsStairBlock.class
 class-add	content/classes/dev/sails/content/VoidcrystalFrog.class	dev/sails/content/VoidcrystalFrog.class
 class-add	content/classes/dev/sails/content/VoidcrystalFrogRenderer.class	dev/sails/content/VoidcrystalFrogRenderer.class
+class-add	content/classes/dev/sails/content/VoidcrystalOutcropFeature.class	dev/sails/content/VoidcrystalOutcropFeature.class
 class-add	content/classes/dev/sails/content/VoidcrystalPreset.class	dev/sails/content/VoidcrystalPreset.class
 class-add	content/classes/dev/sails/content/VoidcrystalSpyglassItem.class	dev/sails/content/VoidcrystalSpyglassItem.class
 class-add	content/classes/dev/sails/content/EchoPortalRuinPiece.class	dev/sails/content/EchoPortalRuinPiece.class
@@ -78,6 +79,11 @@ hook-inject	net/minecraft/server/level/ServerPlayer	tick	()V	entry	dev/sails/con
 hook-inject	net/minecraft/client/core/registries/BuiltInClientRegistries	bootStrap	()V	entry	dev/sails/content/SailsClient	setup	()V
 hook-inject	net/minecraft/world/entity/ai/attributes/DefaultAttributes	getSupplier	(Lnet/minecraft/world/entity/EntityType;)Lnet/minecraft/world/entity/ai/attributes/AttributeSupplier;	entry	dev/sails/content/SailsContent	onDefaultAttributesLookup	(Lnet/minecraft/world/entity/EntityType;)V
 json-patch	data/minecraft/loot_table/chests/end_city_treasure.json	patches/json/drop1_end_city_loot_add.json
+# Voidcrystal outcrops on outer End islands (highlands, midlands, barrens, small islands; not the main island).
+json-patch	data/minecraft/worldgen/biome/end_highlands.json	patches/json/drop1_end_highlands_voidcrystal_outcrops.json
+json-patch	data/minecraft/worldgen/biome/end_midlands.json	patches/json/drop1_end_midlands_voidcrystal_outcrops.json
+json-patch	data/minecraft/worldgen/biome/end_barrens.json	patches/json/drop1_end_barrens_voidcrystal_outcrops.json
+json-patch	data/minecraft/worldgen/biome/small_end_islands.json	patches/json/drop1_small_end_islands_voidcrystal_outcrops.json
 call-redirect	net/minecraft/client/resources/ClientPackSource	createVanillaPackSource	(Ljava/nio/file/Path;)Lnet/minecraft/server/packs/VanillaPackResources;	net/minecraft/server/packs/VanillaPackResourcesBuilder	exposeNamespace	([Ljava/lang/String;)Lnet/minecraft/server/packs/VanillaPackResourcesBuilder;	dev/sails/content/SailsHooks	exposeSailsNamespaces	(Lnet/minecraft/server/packs/VanillaPackResourcesBuilder;[Ljava/lang/String;)Lnet/minecraft/server/packs/VanillaPackResourcesBuilder;
 call-redirect	net/minecraft/server/packs/repository/ServerPacksSource	createVanillaPackSource	()Lnet/minecraft/server/packs/VanillaPackResources;	net/minecraft/server/packs/VanillaPackResourcesBuilder	exposeNamespace	([Ljava/lang/String;)Lnet/minecraft/server/packs/VanillaPackResourcesBuilder;	dev/sails/content/SailsHooks	exposeSailsNamespaces	(Lnet/minecraft/server/packs/VanillaPackResourcesBuilder;[Ljava/lang/String;)Lnet/minecraft/server/packs/VanillaPackResourcesBuilder;
 call-redirect	net/minecraft/world/entity/ai/attributes/DefaultAttributes	lambda$validate$1	(Lnet/minecraft/world/entity/EntityType;)Z	net/minecraft/world/entity/ai/attributes/DefaultAttributes	hasSupplier	(Lnet/minecraft/world/entity/EntityType;)Z	dev/sails/content/SailsHooks	hasSupplierSails	(Lnet/minecraft/world/entity/EntityType;)Z
@@ -279,6 +285,8 @@ resource-copy	resources/data/sails/tags/block/blink_blacklist.json	data/sails/ta
 resource-copy	resources/data/sails/tags/block/voidcrystal_blocks.json	data/sails/tags/block/voidcrystal_blocks.json
 resource-copy	resources/data/sails/tags/item/voidcrystal_tool_materials.json	data/sails/tags/item/voidcrystal_tool_materials.json
 resource-copy	resources/data/sails/tags/worldgen/structure/eye_of_echo_locatable.json	data/sails/tags/worldgen/structure/eye_of_echo_locatable.json
+resource-copy	resources/data/sails/worldgen/feature/voidcrystal_outcrop.json	data/sails/worldgen/feature/voidcrystal_outcrop.json
+resource-copy	resources/data/sails/worldgen/placed_feature/voidcrystal_outcrops.json	data/sails/worldgen/placed_feature/voidcrystal_outcrops.json
 resource-copy	resources/data/sails/worldgen/structure/echo_portal_ruin.json	data/sails/worldgen/structure/echo_portal_ruin.json
 resource-copy	resources/data/sails/worldgen/structure_set/echo_portal_ruins.json	data/sails/worldgen/structure_set/echo_portal_ruins.json
 resource-copy	resources/data/sails/tags/worldgen/biome/has_structure/echo_portal_ruin.json	data/sails/tags/worldgen/biome/has_structure/echo_portal_ruin.json
