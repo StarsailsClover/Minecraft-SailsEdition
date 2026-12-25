@@ -62,38 +62,61 @@ All notable changes to Minecraft Sails Edition are documented in this file.
 
 - **Echo Portal Ruin floating-island ecosystem** (`sails:echo_portal_ruin`,
   still on `26.4.1-sails.5`): a custom `Structure` (not Jigsaw) generating a
-  random End outer-island floating lens of end stone (radius 11–15, up to 12
-  narrowing layers) in `end_highlands` / `end_midlands` / `end_barrens` /
-  `small_end_islands`. Structure set `sails:echo_portal_ruins` uses
-  `random_spread` spacing 32 / separation 12 / salt 20832401 / triangular.
-  - Placement scans the highest `WORLD_SURFACE_WG` terrain across the island
-    footprint (plus 3-block margin) and sets `topY = max(highestTerrain + 36,
-    80 + random(0..8))`, leaving ~25 blocks of clearance so the floating island
-    does not merge with natural End terrain or vanilla chorus trees. The centre
-    radius 4.5 (`RUIN_CLEAR_RADIUS`) is reserved as empty ground for the future
-    ruin body.
+  random End floating island with a small ecosystem. On 2026-12-25 the island
+  generator was reworked to reuse vanilla End noise-generation semantics
+  instead of a hand-built circular lens.
+  - Biomes: `end_highlands` / `end_midlands` / `end_barrens` (removed
+    `small_end_islands` so vanilla `end_island` feature discs cannot overlap
+    the ruin). Structure set `sails:echo_portal_ruins` uses `random_spread`
+    spacing 32 / separation 12 / salt 20832401 / triangular.
+  - Placement: chunk-centre anchor, `couldValidBiomeExistInTerrainColumn`, then
+    vanilla `getBaseColumn(...).findTopSolidBlockY()` sampled on a radius-21
+    grid at step 7 (25 samples) must all be void — the island only generates in
+    true gaps between natural outer islands. `topY = 58 + random(0..9)`, level
+    with natural outer islands rather than floating 30+ blocks above them. The
+    centre radius 4.5 (`RUIN_CLEAR_RADIUS`) stays reserved as empty ground for
+    the future ruin body.
+  - Island body: vanilla `EndIslandFunction` height field (`LegacyRandomSource`
+    seed, 8-block lattice bilinear sampling) + `BlendedNoise(0.25, 0.25, 80,
+    160, 4)` 3D noise + vanilla `slideEnd` vertical envelope (`MASK_BIAS=0.30`,
+    `BASE_NOISE_WEIGHT=0.60`, `VERTICAL_SCALE=2.5`, `BASE_NOISE_SPREAD=4`,
+    `MASK_RADIUS=22`); 8-neighbour BFS keeps the main connected body with a
+    ≥280-column area target (up to 6 adaptive fits). Piece bbox: horizontal
+    radius 24, vertical `topY-26..topY+20`; NBT stores
+    `LayoutSeed/CenterX/TopY/CenterZ`.
   - Pools: `clamp(round(area / 50), 1, 5)` pools, each 4–7 blocks and one block
-    deep (end stone directly below the water); one `voidcrystal_frog` spawns on
-    a dry, unoccupied shore cell per pool.
-  - Chorus trees: `clamp(round(area / 50), 1, 5)` complete algorithm-generated
-    chorus trees with at least one age-5 `chorus_flower`, full six-way plant
-    connections, bases at `topY + 1` resting on the island surface, at least 4
-    blocks apart and non-adjacent.
-  - Echo wisps: `clamp(round(area / 30), 2, 10)` wisps placed in a 3.2–7.2
-    block ring around the reserved centre at `topY + 3..5`, avoiding tree
-    blocks.
-  - Entities are created once per structure chunk during first-time chunk
-    generation (vanilla structure semantics); reloading an already generated
-    chunk does not respawn cleared entities or refill filled pools.
+    deep (end stone directly below the water), grown by randomized 4-neighbour
+    expansion with only a slight adjacency preference (`neighbours*0.55 +
+    random*1.55`) for irregular puddles rather than forced rectangles; one
+    `voidcrystal_frog` spawns on a dry, unoccupied shore cell per pool.
+  - Chorus trees: `clamp(round(area / 50), 1, 5)` complete trees produced by
+    calling vanilla `ChorusPlantFeature.place` through a capture proxy, then
+    validated by `treeFits` and written back to the real chunk (no hand-written
+    chorus growth).
+  - Echo wisps: `clamp(round(area / 30), 2, 10)` wisps around 1–2 random
+    cluster anchors 3.2–5.6 blocks from the centre, each offset by
+    `random^1.5 * 3.0`; positions closer than 2.8 blocks to the centre or off
+    the island are rejected. No uniform polar-angle ring.
+  - Entity reload replenishment: new `ServerLevel.startTickingChunk(LevelChunk)`
+    entry hook → `EchoPortalRuinPiece.onChunkStartTicking` (in both
+    `patches/client.patch` and `patches/server.patch`). End-only; probes
+    `(cx, 64, cz)` through `StructureManager.getStructureWithPieceAt` for the
+    ruin piece; defers one server tick via `level.getServer().execute` (so
+    persisted entities are visible and are not duplicated), then counts alive
+    `VoidcrystalFrog` / `EchoWisp` in that chunk and fills deficits at layout
+    slots belonging to that chunk. Only entities are replenished; pools/trees
+    are never re-laid; unloaded chunks run no scan or spawn.
   - New resources: `data/sails/worldgen/structure/echo_portal_ruin.json`,
     `data/sails/worldgen/structure_set/echo_portal_ruins.json`,
     `data/sails/tags/worldgen/biome/has_structure/echo_portal_ruin.json`;
     `SailsContent` registers the structure and piece types.
-  - Live verification on `sails-26.4` (Despotes): fresh outer-End chunks
-    generated a `topY=93`, `radius=11` island with 5 pools (7/4/5/4/5 blocks,
-    all one deep over end stone), 5 chorus trees (one flower each, bases on
-    end stone, no vanilla terrain/trees inside the island volume), 10 echo
-    wisps at 8/8 health and 5 voidcrystal frogs at 10 health.
+  - Live verification on `sails-26.4` (Despotes, New World centre
+    `(197336, 198328)`): island generated in a natural gap with `TopY=60` and
+    surface y44–63 (same altitude band as natural outer islands); 5 pools of
+    6/5/5/5/5 blocks (26 water blocks, all one deep, water y60/61); 5 chorus
+    tree clusters with 12 flowers; killing 5 frogs + 10 wisps, leaving until
+    the chunk unloaded and returning restored 5 frogs + 10 wisps, and a second
+    unload/reload did not stack extra entities.
 
 ### Fixed — 2026-12-25（回响灵不再因坠地伤害死亡）
 

@@ -29,6 +29,11 @@ class-add	content/classes/dev/sails/content/VoidcrystalFrogRenderer.class	dev/sa
 class-add	content/classes/dev/sails/content/VoidcrystalPreset.class	dev/sails/content/VoidcrystalPreset.class
 class-add	content/classes/dev/sails/content/VoidcrystalSpyglassItem.class	dev/sails/content/VoidcrystalSpyglassItem.class
 class-add	content/classes/dev/sails/content/EchoPortalRuinPiece.class	dev/sails/content/EchoPortalRuinPiece.class
+class-add	content/classes/dev/sails/content/EchoPortalRuinPiece$1.class	dev/sails/content/EchoPortalRuinPiece$1.class
+class-add	content/classes/dev/sails/content/EchoPortalRuinPiece$IslandColumn.class	dev/sails/content/EchoPortalRuinPiece$IslandColumn.class
+class-add	content/classes/dev/sails/content/EchoPortalRuinPiece$MaskCell.class	dev/sails/content/EchoPortalRuinPiece$MaskCell.class
+class-add	content/classes/dev/sails/content/EchoPortalRuinPiece$MaskResult.class	dev/sails/content/EchoPortalRuinPiece$MaskResult.class
+class-add	content/classes/dev/sails/content/EchoPortalRuinPiece$Shape.class	dev/sails/content/EchoPortalRuinPiece$Shape.class
 class-add	content/classes/dev/sails/content/EchoPortalRuinPiece$Layout.class	dev/sails/content/EchoPortalRuinPiece$Layout.class
 class-add	content/classes/dev/sails/content/EchoPortalRuinPiece$Placement.class	dev/sails/content/EchoPortalRuinPiece$Placement.class
 class-add	content/classes/dev/sails/content/EchoPortalRuinPiece$Pool.class	dev/sails/content/EchoPortalRuinPiece$Pool.class
@@ -91,6 +96,7 @@ call-redirect	net/minecraft/world/entity/ai/sensing/FrogAttackablesSensor	isMatc
 call-redirect	net/minecraft/world/entity/animal/frog/ShootTongue	checkExtraStartConditions	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/animal/frog/Frog;)Z	net/minecraft/world/entity/animal/frog/Frog	canEat	(Lnet/minecraft/world/entity/LivingEntity;)Z	dev/sails/content/SailsHooks	canEat	(Lnet/minecraft/world/entity/LivingEntity;)Z
 hook-inject	net/minecraft/server/level/ServerPlayer	tick	()V	entry	dev/sails/content/SailsEndermiteSpawn	tick	(Lnet/minecraft/server/level/ServerPlayer;)V
 hook-inject	net/minecraft/world/level/block/Block	playerDestroy	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/item/ItemStack;)V	entry	dev/sails/content/SailsEndermiteSpawn	onChorusBroken	(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/item/ItemStack;)V
+hook-inject	net/minecraft/server/level/ServerLevel	startTickingChunk	(Lnet/minecraft/world/level/chunk/LevelChunk;)V	entry	dev/sails/content/EchoPortalRuinPiece	onChunkStartTicking	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/LevelChunk;)V
 
 # Resources (assets + data).
 

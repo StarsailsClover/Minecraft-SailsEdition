@@ -2,25 +2,41 @@ package dev.sails.content;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.WorldGenRegion;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChorusFlowerBlock;
-import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.levelgen.LegacyRandomSource;
+import net.minecraft.world.level.levelgen.VerticalAnchor;
+import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
+import net.minecraft.world.level.levelgen.densityfunction.DensitySampler;
+import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
+import net.minecraft.world.level.levelgen.densityfunction.generator.EndIslandFunction;
+import net.minecraft.world.level.levelgen.densityfunction.op.upscale.Upscaler;
+import net.minecraft.world.level.levelgen.feature.ChorusPlantFeature;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
+import net.minecraft.world.level.levelgen.synth.BlendedNoise;
+import net.minecraft.world.level.levelgen.synth.Noise;
+import net.minecraft.world.level.levelgen.synth.NormalNoise;
+import net.minecraft.world.phys.AABB;
 
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -32,14 +48,12 @@ import java.util.Set;
 /**
  * 末地浮岛 + 小生态的生成片段。
  *
- * <p>布局完全由 {@code layoutSeed} 确定性推导：浮岛、按面积计算的水坑、紫颂树、
- * 虚晶蛙与回响灵位置都会在每个区块的 postProcess 中重新推导出同一份结果，
- * 因此跨区块的树不会被重复生成或截断，实体也只在所属区块的 postProcess 中创建一次。</p>
+ * <p>岛体复用原版末地的 {@link EndIslandFunction} 高度场与 {@link BlendedNoise} 3D 噪声，
+ * 按原版末地 {@code slideEnd} 的垂直包络裁出自然、不规则、厚薄不一的浮岛；
+ * 紫颂树直接调用原版 {@link ChorusPlantFeature#place}（内部即 {@link ChorusFlowerBlock#generatePlant}）
+ * 生成完整紫颂树并按区块写入。布局由 {@code layoutSeed} 确定性推导并在片段实例内缓存。</p>
  */
 public class EchoPortalRuinPiece extends StructurePiece {
-    private static final byte PLANT = 0;
-    private static final byte FLOWER = 1;
-
     /** 水坑密度：每 50 格² 一个，至少 1 个、至多 5 个。 */
     private static final double POOL_AREA_PER = 50.0D;
     private static final int MAX_POOLS = 5;
@@ -51,29 +65,38 @@ public class EchoPortalRuinPiece extends StructurePiece {
     /** 回响灵密度：每 30 格² 一只，至少 2 只、至多 10 只。 */
     private static final double WISP_AREA_PER = 30.0D;
     private static final int MAX_WISPS = 10;
-    /** 回响灵集中在遗迹预留区周围的环带半径。 */
-    private static final double WISP_RING_MIN = 3.2D;
-    private static final double WISP_RING_MAX = 7.2D;
 
-    private static final int TREE_MAX_DEPTH = 3;
-    private static final int TREE_MAX_HEIGHT = 12;
-    private static final int TREE_MAX_SPREAD = 3;
+    // ---- 原版末地噪声复用参数 ----
+    /** 与原版 end/base_3d_noise 相同的 BlendedNoise 参数。 */
+    private static final double NOISE_XZ_SCALE = 0.25D;
+    private static final double NOISE_Y_SCALE = 0.25D;
+    private static final double NOISE_XZ_FACTOR = 80.0D;
+    private static final double NOISE_Y_FACTOR = 160.0D;
+    private static final double NOISE_SMEAR = 4.0D;
+    /** 局部采样时 xz 步进缩放，让原版 3D 噪声在 24~40 格的岛上有合适尺度的破碎海岸。 */
+    private static final double BASE_NOISE_SPREAD = 4.0D;
+    /** 抬高后的高度阈值与 3D 噪声权重，用于从原版外岛高峰裁出小浮岛。 */
+    private static final double MASK_BIAS = 0.30D;
+    private static final double BASE_NOISE_WEIGHT = 0.60D;
+    /** 原版 slideEnd 的垂直压缩比例。 */
+    private static final double VERTICAL_SCALE = 2.5D;
+    private static final int MASK_RADIUS = 22;
+    private static final int MIN_ISLAND_AREA = 280;
+    private static final double MAX_ISLAND_RADIUS = 17.5D;
+    private static final int MASK_FIT_ATTEMPTS = 6;
 
-    private static final int BBOX_HORIZONTAL_PADDING = 5;
-    private static final int BBOX_DEPTH = 14;
-    private static final int BBOX_TOP_PADDING = 16;
+    private static final int BBOX_BOTTOM_PADDING = 26;
+    private static final int BBOX_TOP_PADDING = 20;
 
     private final long layoutSeed;
-    private final int radius;
     private final int centerX;
     private final int topY;
     private final int centerZ;
     private transient Layout cachedLayout;
 
-    public EchoPortalRuinPiece(long layoutSeed, int radius, int centerX, int topY, int centerZ) {
-        super(SailsContent.ECHO_PORTAL_RUIN_PIECE_TYPE, 0, makeBoundingBox(centerX, topY, centerZ, radius));
+    public EchoPortalRuinPiece(long layoutSeed, int centerX, int topY, int centerZ) {
+        super(SailsContent.ECHO_PORTAL_RUIN_PIECE_TYPE, 0, makeBoundingBox(centerX, topY, centerZ));
         this.layoutSeed = layoutSeed;
-        this.radius = radius;
         this.centerX = centerX;
         this.topY = topY;
         this.centerZ = centerZ;
@@ -82,23 +105,21 @@ public class EchoPortalRuinPiece extends StructurePiece {
     public EchoPortalRuinPiece(CompoundTag tag) {
         super(SailsContent.ECHO_PORTAL_RUIN_PIECE_TYPE, tag);
         this.layoutSeed = tag.getLongOr("LayoutSeed", 0L);
-        this.radius = Math.max(1, tag.getIntOr("Radius", EchoPortalRuinStructure.MIN_RADIUS));
         this.centerX = tag.getIntOr("CenterX", 0);
         this.topY = tag.getIntOr("TopY", 80);
         this.centerZ = tag.getIntOr("CenterZ", 0);
     }
 
-    private static BoundingBox makeBoundingBox(int centerX, int topY, int centerZ, int radius) {
-        int horizontal = radius + BBOX_HORIZONTAL_PADDING;
+    private static BoundingBox makeBoundingBox(int centerX, int topY, int centerZ) {
+        int r = EchoPortalRuinStructure.ISLAND_BBOX_RADIUS;
         return new BoundingBox(
-                centerX - horizontal, topY - BBOX_DEPTH, centerZ - horizontal,
-                centerX + horizontal, topY + BBOX_TOP_PADDING, centerZ + horizontal);
+                centerX - r, topY - BBOX_BOTTOM_PADDING, centerZ - r,
+                centerX + r, topY + BBOX_TOP_PADDING, centerZ + r);
     }
 
     @Override
     protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
         tag.putLong("LayoutSeed", this.layoutSeed);
-        tag.putInt("Radius", this.radius);
         tag.putInt("CenterX", this.centerX);
         tag.putInt("TopY", this.topY);
         tag.putInt("CenterZ", this.centerZ);
@@ -107,11 +128,7 @@ public class EchoPortalRuinPiece extends StructurePiece {
     @Override
     public void postProcess(WorldGenLevel level, StructureManager structureManager, ChunkGenerator chunkGenerator,
                             RandomSource random, BoundingBox box, ChunkPos chunkPos, BlockPos pivot) {
-        Layout layout = this.cachedLayout;
-        if (layout == null) {
-            layout = buildLayout(this.layoutSeed, this.centerX, this.topY, this.centerZ, this.radius);
-            this.cachedLayout = layout;
-        }
+        Layout layout = layout();
 
         for (Placement placement : layout.blocks) {
             if (!box.isInside(placement.x, placement.y, placement.z)) {
@@ -123,39 +140,180 @@ public class EchoPortalRuinPiece extends StructurePiece {
         spawnEntities(level, layout, chunkPos, random);
     }
 
-    private static void spawnEntities(WorldGenLevel level, Layout layout, ChunkPos chunkPos, RandomSource random) {
-        ServerLevel serverLevel = level.getLevel();
-        for (BlockPos feet : layout.frogs) {
-            if (SectionPos.blockToSectionCoord(feet.getX()) != chunkPos.x()
-                    || SectionPos.blockToSectionCoord(feet.getZ()) != chunkPos.z()) {
-                continue;
-            }
-            VoidcrystalFrog frog = SailsContent.VOIDCRYSTAL_FROG.create(serverLevel, EntitySpawnReason.STRUCTURE);
-            if (frog == null) {
-                continue;
-            }
-            frog.snapTo(feet.getX() + 0.5D, feet.getY(), feet.getZ() + 0.5D, random.nextFloat() * 360.0F, 0.0F);
-            frog.finalizeSpawn(level, level.getCurrentDifficultyAt(feet), EntitySpawnReason.STRUCTURE, null);
-            addFreshEntity(level, serverLevel, frog);
+    private Layout layout() {
+        Layout layout = this.cachedLayout;
+        if (layout == null) {
+            layout = buildLayout(this.layoutSeed, this.centerX, this.topY, this.centerZ);
+            this.cachedLayout = layout;
         }
+        return layout;
+    }
 
-        for (WispSpawn spawn : layout.wisps) {
-            BlockPos blockPos = BlockPos.containing(spawn.x, spawn.y, spawn.z);
-            if (SectionPos.blockToSectionCoord(blockPos.getX()) != chunkPos.x()
-                    || SectionPos.blockToSectionCoord(blockPos.getZ()) != chunkPos.z()) {
-                continue;
+    /**
+     * 区块重新进入实体 ticking 时的生态补全 hook：岛上的虚晶蛙/回响灵被玩家刷掉，
+     * 或因水坑被填而消失后，区块重新加载时按原布局补足缺失的个体；
+     * 区块未加载期间不会进行任何扫描或生成。
+     */
+    public static void onChunkStartTicking(ServerLevel level, LevelChunk chunk) {
+        if (level.dimension() != net.minecraft.world.level.Level.END) {
+            return;
+        }
+        ChunkPos chunkPos = chunk.getPos();
+        BlockPos probe = new BlockPos(chunkPos.getBlockX(8), 64, chunkPos.getBlockZ(8));
+        StructureStart start = level.structureManager().getStructureWithPieceAt(
+                probe, holder -> holder.value() instanceof EchoPortalRuinStructure);
+        if (start == null) {
+            return;
+        }
+        for (StructurePiece piece : start.getPieces()) {
+            if (piece instanceof EchoPortalRuinPiece ruin) {
+                // 延迟到下一 tick 再扫描：区块刚进入 ticking 时，存档里的实体尚未全部挂回 ServerLevel，
+                // 立刻扫描会把已有实体误判为缺失并重复生成。
+                level.getServer().execute(() -> {
+                    if (level.getChunkSource().getChunkNow(chunkPos.x(), chunkPos.z()) != null) {
+                        ruin.ensureEcology(level, chunkPos);
+                    }
+                });
+                return;
             }
-            EchoWisp wisp = SailsContent.ECHO_WISP.create(serverLevel, EntitySpawnReason.STRUCTURE);
-            if (wisp == null) {
-                continue;
-            }
-            wisp.snapTo(spawn.x, spawn.y, spawn.z, random.nextFloat() * 360.0F, 0.0F);
-            wisp.finalizeSpawn(level, level.getCurrentDifficultyAt(blockPos), EntitySpawnReason.STRUCTURE, null);
-            addFreshEntity(level, serverLevel, wisp);
         }
     }
 
-    private static void addFreshEntity(WorldGenLevel level, ServerLevel serverLevel, net.minecraft.world.entity.Entity entity) {
+    private void ensureEcology(ServerLevel level, ChunkPos chunkPos) {
+        Layout layout = layout();
+        if (layout.blocks.isEmpty()) {
+            return;
+        }
+        int minX = chunkPos.getMinBlockX();
+        int minZ = chunkPos.getMinBlockZ();
+        AABB chunkBox = new AABB(minX, level.getMinY(), minZ,
+                minX + 16.0D, level.getMaxY() + 1.0D, minZ + 16.0D);
+        List<VoidcrystalFrog> frogs = new ArrayList<>();
+        for (VoidcrystalFrog frog : level.getEntitiesOfClass(VoidcrystalFrog.class, chunkBox)) {
+            if (frog.isAlive() && isInChunk(frog, chunkPos)) {
+                frogs.add(frog);
+            }
+        }
+        List<EchoWisp> wisps = new ArrayList<>();
+        for (EchoWisp wisp : level.getEntitiesOfClass(EchoWisp.class, chunkBox)) {
+            if (wisp.isAlive() && isInChunk(wisp, chunkPos)) {
+                wisps.add(wisp);
+            }
+        }
+        RandomSource random = RandomSource.create(this.layoutSeed ^ chunkPos.pack() ^ 0x5A17EC01L);
+
+        int frogSlots = 0;
+        for (BlockPos feet : layout.frogs) {
+            if (isInChunk(feet.getX(), feet.getZ(), chunkPos)) {
+                frogSlots++;
+            }
+        }
+        int frogDeficit = frogSlots - frogs.size();
+        if (frogDeficit > 0) {
+            for (BlockPos feet : layout.frogs) {
+                if (frogDeficit <= 0) {
+                    break;
+                }
+                if (!isInChunk(feet.getX(), feet.getZ(), chunkPos) || hasNearbyFrog(frogs, feet)) {
+                    continue;
+                }
+                spawnFrog(level, feet, random);
+                frogDeficit--;
+            }
+        }
+
+        int wispSlots = 0;
+        for (WispSpawn spawn : layout.wisps) {
+            if (isInChunk((int) Math.floor(spawn.x), (int) Math.floor(spawn.z), chunkPos)) {
+                wispSlots++;
+            }
+        }
+        int wispDeficit = wispSlots - wisps.size();
+        if (wispDeficit > 0) {
+            for (WispSpawn spawn : layout.wisps) {
+                if (wispDeficit <= 0) {
+                    break;
+                }
+                if (!isInChunk((int) Math.floor(spawn.x), (int) Math.floor(spawn.z), chunkPos)
+                        || hasNearbyWisp(wisps, spawn)) {
+                    continue;
+                }
+                spawnWisp(level, spawn, random);
+                wispDeficit--;
+            }
+        }
+    }
+
+    private static boolean isInChunk(Entity entity, ChunkPos chunkPos) {
+        return isInChunk(entity.getBlockX(), entity.getBlockZ(), chunkPos);
+    }
+
+    private static boolean isInChunk(int x, int z, ChunkPos chunkPos) {
+        return SectionPos.blockToSectionCoord(x) == chunkPos.x()
+                && SectionPos.blockToSectionCoord(z) == chunkPos.z();
+    }
+
+    private static boolean hasNearbyFrog(List<VoidcrystalFrog> frogs, BlockPos feet) {
+        for (VoidcrystalFrog frog : frogs) {
+            double dx = frog.getX() - (feet.getX() + 0.5D);
+            double dz = frog.getZ() - (feet.getZ() + 0.5D);
+            if (dx * dx + dz * dz <= 9.0D && Math.abs(frog.getY() - feet.getY()) <= 4.0D) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasNearbyWisp(List<EchoWisp> wisps, WispSpawn spawn) {
+        for (EchoWisp wisp : wisps) {
+            double dx = wisp.getX() - spawn.x;
+            double dz = wisp.getZ() - spawn.z;
+            if (dx * dx + dz * dz <= 6.25D && Math.abs(wisp.getY() - spawn.y) <= 5.0D) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void spawnEntities(WorldGenLevel level, Layout layout, ChunkPos chunkPos, RandomSource random) {
+        for (BlockPos feet : layout.frogs) {
+            if (!isInChunk(feet.getX(), feet.getZ(), chunkPos)) {
+                continue;
+            }
+            spawnFrog(level, feet, random);
+        }
+        for (WispSpawn spawn : layout.wisps) {
+            if (!isInChunk((int) Math.floor(spawn.x), (int) Math.floor(spawn.z), chunkPos)) {
+                continue;
+            }
+            spawnWisp(level, spawn, random);
+        }
+    }
+
+    private static void spawnFrog(WorldGenLevel level, BlockPos feet, RandomSource random) {
+        ServerLevel serverLevel = level.getLevel();
+        VoidcrystalFrog frog = SailsContent.VOIDCRYSTAL_FROG.create(serverLevel, EntitySpawnReason.STRUCTURE);
+        if (frog == null) {
+            return;
+        }
+        frog.snapTo(feet.getX() + 0.5D, feet.getY(), feet.getZ() + 0.5D, random.nextFloat() * 360.0F, 0.0F);
+        frog.finalizeSpawn(level, level.getCurrentDifficultyAt(feet), EntitySpawnReason.STRUCTURE, null);
+        addFreshEntity(level, serverLevel, frog);
+    }
+
+    private static void spawnWisp(WorldGenLevel level, WispSpawn spawn, RandomSource random) {
+        ServerLevel serverLevel = level.getLevel();
+        BlockPos blockPos = BlockPos.containing(spawn.x, spawn.y, spawn.z);
+        EchoWisp wisp = SailsContent.ECHO_WISP.create(serverLevel, EntitySpawnReason.STRUCTURE);
+        if (wisp == null) {
+            return;
+        }
+        wisp.snapTo(spawn.x, spawn.y, spawn.z, random.nextFloat() * 360.0F, 0.0F);
+        wisp.finalizeSpawn(level, level.getCurrentDifficultyAt(blockPos), EntitySpawnReason.STRUCTURE, null);
+        addFreshEntity(level, serverLevel, wisp);
+    }
+
+    private static void addFreshEntity(WorldGenLevel level, ServerLevel serverLevel, Entity entity) {
         if (level instanceof WorldGenRegion region) {
             region.addFreshEntity(entity);
         } else {
@@ -164,127 +322,381 @@ public class EchoPortalRuinPiece extends StructurePiece {
     }
 
     // ------------------------------------------------------------------
-    // Layout generation
+    // 岛体：原版 EndIslandFunction + BlendedNoise + slideEnd 垂直包络
     // ------------------------------------------------------------------
 
-    private static Layout buildLayout(long seed, int centerX, int topY, int centerZ, int radius) {
-        RandomSource random = RandomSource.create(seed);
+    private static Shape buildIslandShape(long seed, int centerX, int topY, int centerZ) {
+        DensityFunction.CompileContext compileContext = new DensityFunction.CompileContext() {
+            @Override
+            public Noise createNoiseSampler(Holder<NormalNoise> holder) {
+                throw new UnsupportedOperationException("EndIslandFunction does not use normal noise");
+            }
 
-        // 1. 岛体：自上而下逐层收窄的扁平透镜状末地石浮岛。
-        Map<Long, Integer> columnBottom = new LinkedHashMap<>();
-        float layerRadius = radius;
-        int layer = 0;
-        while (layerRadius >= 1.0F && layer < 12) {
-            int reach = Mth.ceil(layerRadius);
-            float limitSqr = layerRadius * layerRadius + 1.0E-4F;
-            for (int dx = -reach; dx <= reach; dx++) {
-                for (int dz = -reach; dz <= reach; dz++) {
-                    if (dx * dx + dz * dz <= limitSqr) {
-                        columnBottom.merge(packColumn(dx, dz), topY - layer, Math::min);
+            @Override
+            public RandomSource createRandom(Identifier id) {
+                throw new UnsupportedOperationException("EndIslandFunction does not use positional random");
+            }
+
+            @Override
+            public RandomSource createEndIslandRandom() {
+                return new LegacyRandomSource(seed);
+            }
+
+            @Override
+            public Upscaler.Cache upscalerCache() {
+                throw new UnsupportedOperationException("EndIslandFunction does not upscale");
+            }
+
+            @Override
+            public VerticalAnchor.Context verticalAnchors() {
+                throw new UnsupportedOperationException("EndIslandFunction is two-dimensional");
+            }
+        };
+        DensitySampler islandField = new EndIslandFunction().compileSampler(compileContext);
+        BlendedNoise baseNoise = new BlendedNoise(NOISE_XZ_SCALE, NOISE_Y_SCALE,
+                NOISE_XZ_FACTOR, NOISE_Y_FACTOR, NOISE_SMEAR);
+        DensitySampler baseSampler = baseNoise.compileSampler(RandomSource.create(seed ^ 0x5DEECE66DL));
+
+        // 在局部噪声种子中爬山找一处原版外岛高峰，避开 EndIslandFunction 的 1024 格主岛抑制区。
+        int peakX = 2048;
+        int peakZ = 2048;
+        double peakH = -999.0D;
+        for (int attempt = 0; attempt < 8; attempt++) {
+            int x = 2048 + (attempt % 4) * 512;
+            int z = 2048 + (attempt / 4) * 512;
+            double h = sampleIslandHeight(islandField, x, z);
+            for (int step = 0; step < 96; step++) {
+                int bestX = x;
+                int bestZ = z;
+                double bestH = h;
+                for (int[] dir : HILL_CLIMB_DIRECTIONS) {
+                    double nh = sampleIslandHeight(islandField, x + dir[0], z + dir[1]);
+                    if (nh > bestH) {
+                        bestH = nh;
+                        bestX = x + dir[0];
+                        bestZ = z + dir[1];
+                    }
+                }
+                if (bestX == x && bestZ == z) {
+                    break;
+                }
+                x = bestX;
+                z = bestZ;
+                h = bestH;
+            }
+            if (h > peakH) {
+                peakH = h;
+                peakX = x;
+                peakZ = z;
+            }
+            if (h >= 70.0D) {
+                break;
+            }
+        }
+
+        double radiusZero = 0.0D;
+        for (int k = 0; k < 24; k++) {
+            double angle = Math.PI * 2.0D * k / 24.0D;
+            double r = 0.0D;
+            for (; r < 400.0D; r += 2.0D) {
+                if (sampleIslandHeight(islandField,
+                        peakX + Math.cos(angle) * r, peakZ + Math.sin(angle) * r) < 0.0D) {
+                    break;
+                }
+            }
+            radiusZero += r;
+        }
+        double hScale = clamp((radiusZero / 24.0D) * 0.425D / 11.0D, 0.8D, 12.0D);
+
+        MaskResult accepted = null;
+        MaskResult last = null;
+        for (int iter = 0; iter < MASK_FIT_ATTEMPTS; iter++) {
+            MaskResult mask = evaluateMask(islandField, baseSampler, peakX, peakZ, hScale);
+            last = mask;
+            int area = mask.cells.size();
+            if (area > 0 && !mask.clipped && area >= MIN_ISLAND_AREA && mask.maxRadius <= MAX_ISLAND_RADIUS) {
+                accepted = mask;
+                break;
+            }
+            if (mask.clipped || mask.maxRadius > MAX_ISLAND_RADIUS) {
+                hScale *= clamp((mask.maxRadius + 3.0D) / 16.0D, 1.12D, 1.45D);
+            } else if (area < MIN_ISLAND_AREA) {
+                hScale *= 0.88D;
+            } else {
+                accepted = mask;
+                break;
+            }
+        }
+        if (accepted == null) {
+            accepted = last;
+        }
+        if (accepted == null || accepted.cells.isEmpty()) {
+            return new Shape(new LinkedHashMap<>(), 0.0D);
+        }
+
+        int shiftX = (int) Math.round(accepted.centroidX);
+        int shiftZ = (int) Math.round(accepted.centroidZ);
+        Map<Long, IslandColumn> columns = new LinkedHashMap<>();
+        double maxRadiusSqr = 0.0D;
+        for (MaskCell cell : accepted.cells) {
+            int dx = cell.dx - shiftX;
+            int dz = cell.dz - shiftZ;
+            IslandColumn column = new IslandColumn(dx, dz, topY + cell.topDy, topY + cell.bottomDy);
+            columns.put(packColumn(dx, dz), column);
+            maxRadiusSqr = Math.max(maxRadiusSqr, dx * (double) dx + dz * (double) dz);
+        }
+        return new Shape(columns, Math.sqrt(maxRadiusSqr));
+    }
+
+    private static final int[][] HILL_CLIMB_DIRECTIONS = {
+            {8, 0}, {-8, 0}, {0, 8}, {0, -8}, {8, 8}, {8, -8}, {-8, 8}, {-8, -8}
+    };
+
+    /**
+     * 复刻原版 {@code EndIslandFunction$Sampler} 的 (heightValue - 8) / 128，
+     * 但对 8 格栅格的 heightValue 做双线性平滑，避免小尺度浮岛出现明显台阶。
+     */
+    private static double sampleIslandHeight(DensitySampler sampler, double x, double z) {
+        double gx = x / 8.0D;
+        double gz = z / 8.0D;
+        int x0 = (int) Math.floor(gx);
+        int z0 = (int) Math.floor(gz);
+        double fx = gx - x0;
+        double fz = gz - z0;
+        double v00 = sampler.sampleValue(SamplerContext.EMPTY_UNCACHED, x0 * 8, 0, z0 * 8) * 128.0D + 8.0D;
+        double v10 = sampler.sampleValue(SamplerContext.EMPTY_UNCACHED, (x0 + 1) * 8, 0, z0 * 8) * 128.0D + 8.0D;
+        double v01 = sampler.sampleValue(SamplerContext.EMPTY_UNCACHED, x0 * 8, 0, (z0 + 1) * 8) * 128.0D + 8.0D;
+        double v11 = sampler.sampleValue(SamplerContext.EMPTY_UNCACHED, (x0 + 1) * 8, 0, (z0 + 1) * 8) * 128.0D + 8.0D;
+        double a = v00 + (v10 - v00) * fx;
+        double b = v01 + (v11 - v01) * fx;
+        return a + (b - a) * fz;
+    }
+
+    private static MaskResult evaluateMask(DensitySampler islandField, DensitySampler baseSampler,
+                                           int peakX, int peakZ, double hScale) {
+        int r = MASK_RADIUS;
+        int side = 2 * r + 1;
+        boolean[][] solid = new boolean[side][side];
+        int[][] tops = new int[side][side];
+        int[][] bottoms = new int[side][side];
+        double cutoffSqr = (r - 0.5D) * (r - 0.5D);
+
+        for (int dz = -r; dz <= r; dz++) {
+            for (int dx = -r; dx <= r; dx++) {
+                if (dx * (double) dx + dz * (double) dz > cutoffSqr) {
+                    continue;
+                }
+                double h = sampleIslandHeight(islandField, peakX + dx * hScale, peakZ + dz * hScale);
+                int top = -99;
+                int bottom = -99;
+                for (int dy = 6; dy >= -23; dy--) {
+                    double sy = 56.0D + dy * VERTICAL_SCALE;
+                    float base = baseSampler.sampleValue(SamplerContext.EMPTY_UNCACHED,
+                            (int) Math.round(dx * BASE_NOISE_SPREAD),
+                            (int) Math.round(sy),
+                            (int) Math.round(dz * BASE_NOISE_SPREAD));
+                    double raw = (h - 8.0D) / 128.0D + base * BASE_NOISE_WEIGHT - MASK_BIAS;
+                    // 以下四行是原版 NoiseRouterData.slideEndLike(...) 的垂直包络。
+                    double alpha = clamp((312.0D - sy) / 256.0D, 0.0D, 1.0D);
+                    double a1 = -23.4375D + alpha * (raw + 23.4375D);
+                    double bottomGrad = clamp((sy - 4.0D) / 28.0D, 0.0D, 1.0D);
+                    double a2 = -0.234375D + bottomGrad * (a1 + 0.234375D);
+                    if (a2 > 0.0D) {
+                        if (top < -90) {
+                            top = dy;
+                        }
+                        bottom = dy;
+                    } else if (top > -90) {
+                        break;
+                    }
+                }
+                int gx = dx + r;
+                int gz = dz + r;
+                if (top > -90) {
+                    solid[gz][gx] = true;
+                    tops[gz][gx] = top;
+                    bottoms[gz][gx] = bottom;
+                }
+            }
+        }
+
+        int sx = r;
+        int sz = r;
+        search:
+        for (int ring = 0; ring <= 8; ring++) {
+            for (int z = r - ring; z <= r + ring; z++) {
+                for (int x = r - ring; x <= r + ring; x++) {
+                    if (x < 0 || x > 2 * r || z < 0 || z > 2 * r) {
+                        continue;
+                    }
+                    if (solid[z][x]) {
+                        sx = x;
+                        sz = z;
+                        break search;
                     }
                 }
             }
-            layerRadius -= 1.15F + random.nextFloat() * 0.75F;
-            layer++;
+        }
+        if (!solid[sz][sx]) {
+            return new MaskResult(List.of(), false, 0.0D, 0.0D, 0.0D);
         }
 
-        List<int[]> topCells = new ArrayList<>();
-        Set<Long> topSet = new HashSet<>();
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dz = -radius; dz <= radius; dz++) {
-                if (dx * dx + dz * dz <= radius * radius) {
-                    long key = packColumn(dx, dz);
-                    topSet.add(key);
-                    topCells.add(new int[]{dx, dz});
+        boolean[][] visited = new boolean[side][side];
+        java.util.ArrayDeque<int[]> queue = new java.util.ArrayDeque<>();
+        queue.add(new int[]{sx, sz});
+        visited[sz][sx] = true;
+        List<MaskCell> cells = new ArrayList<>();
+        double sumX = 0.0D;
+        double sumZ = 0.0D;
+        boolean clipped = false;
+        int edgeDistance = Math.max(1, r - 2);
+        while (!queue.isEmpty()) {
+            int[] current = queue.poll();
+            int x = current[0];
+            int z = current[1];
+            int dx = x - r;
+            int dz = z - r;
+            cells.add(new MaskCell(dx, dz, tops[z][x], bottoms[z][x]));
+            sumX += dx;
+            sumZ += dz;
+            if (Math.abs(dx) >= edgeDistance || Math.abs(dz) >= edgeDistance) {
+                clipped = true;
+            }
+            for (int[] d : NEIGHBOR_DIRECTIONS_8) {
+                int nx = x + d[0];
+                int nz = z + d[1];
+                if (nx >= 0 && nx <= 2 * r && nz >= 0 && nz <= 2 * r
+                        && !visited[nz][nx] && solid[nz][nx]) {
+                    visited[nz][nx] = true;
+                    queue.add(new int[]{nx, nz});
                 }
             }
         }
-        int area = topCells.size();
+        double centroidX = sumX / cells.size();
+        double centroidZ = sumZ / cells.size();
+        double maxRadius = 0.0D;
+        for (MaskCell cell : cells) {
+            double ddx = cell.dx - centroidX;
+            double ddz = cell.dz - centroidZ;
+            maxRadius = Math.max(maxRadius, Math.hypot(ddx, ddz));
+        }
+        return new MaskResult(cells, clipped, centroidX, centroidZ, maxRadius);
+    }
 
-        // 2. 水坑：按面积计算数量，单坑面积 4~7 格、一格深、嵌在岛面里。
+    private static final int[][] NEIGHBOR_DIRECTIONS_8 = {
+            {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}
+    };
+
+    // ------------------------------------------------------------------
+    // Layout
+    // ------------------------------------------------------------------
+
+    private static Layout buildLayout(long seed, int centerX, int topY, int centerZ) {
+        RandomSource random = RandomSource.create(seed);
+        Shape shape = buildIslandShape(seed, centerX, topY, centerZ);
+        Map<Long, IslandColumn> columns = shape.columns;
+        int area = columns.size();
+        if (area == 0) {
+            return new Layout(List.of(), List.of(), List.of());
+        }
+        List<IslandColumn> landColumns = new ArrayList<>(columns.values());
+
+        // 1. 水坑：按面积计算数量，单坑 4~7 格、一格深，同一水坑保持同一水面高度。
         int poolTarget = clamp((int) Math.round(area / POOL_AREA_PER), 1, MAX_POOLS);
         List<Pool> pools = new ArrayList<>();
-        Set<Long> waterCells = new HashSet<>();
         Set<Long> usedPoolCells = new HashSet<>();
-        Set<Long> usedShoreCells = new HashSet<>();
-        List<BlockPos> frogSpawns = new ArrayList<>();
-
-        for (int attempt = 0; attempt < poolTarget * 160 && pools.size() < poolTarget; attempt++) {
-            int[] center = pickPoolCenter(random, radius, topSet);
-            if (center == null) {
+        Set<Long> waterCells = new HashSet<>();
+        Map<Long, Integer> waterLevels = new HashMap<>();
+        double maxPoolRadius = Math.max(EchoPortalRuinStructure.RUIN_CLEAR_RADIUS + 2.0D, shape.maxRadius - 1.2D);
+        for (int attempt = 0; attempt < poolTarget * 240 && pools.size() < poolTarget; attempt++) {
+            IslandColumn start = landColumns.get(random.nextInt(landColumns.size()));
+            long startKey = packColumn(start.dx, start.dz);
+            if (!poolCellAllowed(start, start.surfaceY, usedPoolCells, maxPoolRadius)) {
                 continue;
             }
-            List<int[]> blob = growPool(random, center[0], center[1], radius, topSet, usedPoolCells);
+            List<int[]> blob = growPool(random, start, columns, usedPoolCells, maxPoolRadius);
             if (blob.size() < MIN_POOL_SIZE) {
                 continue;
             }
-            Pool pool = new Pool(blob);
+            Pool pool = new Pool(blob, start.surfaceY);
             pools.add(pool);
             for (int[] cell : blob) {
                 long key = packColumn(cell[0], cell[1]);
                 usedPoolCells.add(key);
                 waterCells.add(key);
+                waterLevels.put(key, pool.waterY);
             }
         }
         // 保底：至少有一个合法水坑。
         if (pools.isEmpty()) {
-            List<int[]> candidates = new ArrayList<>();
-            for (int[] cell : topCells) {
-                if (isPoolRadiusAllowed(cell[0], cell[1], radius)) {
-                    candidates.add(cell);
+            List<IslandColumn> shuffled = new ArrayList<>(landColumns);
+            for (int i = 0; i < 400 && pools.isEmpty() && !shuffled.isEmpty(); i++) {
+                IslandColumn start = shuffled.get(random.nextInt(shuffled.size()));
+                if (!poolCellAllowed(start, start.surfaceY, usedPoolCells, maxPoolRadius)) {
+                    continue;
                 }
-            }
-            while (!candidates.isEmpty() && pools.isEmpty()) {
-                int[] center = candidates.remove(random.nextInt(candidates.size()));
-                List<int[]> blob = growPool(random, center[0], center[1], radius, topSet, usedPoolCells);
+                List<int[]> blob = growPool(random, start, columns, usedPoolCells, maxPoolRadius);
                 if (blob.size() < MIN_POOL_SIZE) {
                     continue;
                 }
-                pools.add(new Pool(blob));
+                Pool pool = new Pool(blob, start.surfaceY);
+                pools.add(pool);
                 for (int[] cell : blob) {
                     long key = packColumn(cell[0], cell[1]);
                     usedPoolCells.add(key);
                     waterCells.add(key);
+                    waterLevels.put(key, pool.waterY);
                 }
             }
         }
+
+        // 每坑岸边一只虚晶蛙。
+        List<BlockPos> frogs = new ArrayList<>();
+        Set<Long> usedShore = new HashSet<>();
         for (Pool pool : pools) {
-            BlockPos shore = pickShore(random, pool.cells, waterCells, topCells, topSet, usedShoreCells,
-                    centerX, topY, centerZ);
+            BlockPos shore = pickShore(random, pool, columns, waterCells, usedShore, centerX, centerZ);
             if (shore != null) {
-                usedShoreCells.add(packColumn(shore.getX() - centerX, shore.getZ() - centerZ));
-                frogSpawns.add(shore);
+                usedShore.add(packColumn(shore.getX() - centerX, shore.getZ() - centerZ));
+                frogs.add(shore);
             }
         }
 
-        // 3. 紫颂树：按面积计算数量，放生成好的完整紫颂树（含紫颂花）。
+        // 2. 紫颂树：按面积计算数量，调用原版 ChorusPlantFeature / ChorusFlowerBlock.generatePlant。
         int treeTarget = clamp((int) Math.round(area / TREE_AREA_PER), 1, MAX_TREES);
-        List<int[]> treeCandidates = new ArrayList<>();
-        for (int[] cell : topCells) {
-            double distSqr = cell[0] * (double) cell[0] + cell[1] * (double) cell[1];
-            double minBase = EchoPortalRuinStructure.RUIN_CLEAR_RADIUS + 1.2D;
-            double maxBase = radius - 1.7D;
-            if (distSqr < minBase * minBase || distSqr > maxBase * maxBase) {
+        List<IslandColumn> treeCandidates = new ArrayList<>();
+        double minBase = EchoPortalRuinStructure.RUIN_CLEAR_RADIUS + 1.2D;
+        double maxBase = Math.max(minBase + 0.5D, shape.maxRadius - 1.2D);
+        double minBaseSqr = minBase * minBase;
+        double maxBaseSqr = maxBase * maxBase;
+        for (IslandColumn column : landColumns) {
+            long key = packColumn(column.dx, column.dz);
+            if (waterCells.contains(key) || column.thickness < 2) {
                 continue;
             }
-            if (isNearWater(cell[0], cell[1], waterCells, 2)) {
+            double d2 = column.dx * (double) column.dx + column.dz * (double) column.dz;
+            if (d2 < minBaseSqr || d2 > maxBaseSqr) {
                 continue;
             }
-            treeCandidates.add(cell);
+            if (isNearWater(column.dx, column.dz, waterCells, 2)) {
+                continue;
+            }
+            treeCandidates.add(column);
         }
 
         List<TreeInstance> trees = new ArrayList<>();
-        Map<Long, Byte> allTreeCells = new HashMap<>();
+        Map<Long, BlockState> allTreeCells = new HashMap<>();
         Set<Long> treeBaseKeys = new HashSet<>();
-        while (!treeCandidates.isEmpty() && trees.size() < treeTarget) {
-            int[] base = treeCandidates.remove(random.nextInt(treeCandidates.size()));
-            long baseKey = packColumn(base[0], base[1]);
+        int treeAttempts = 0;
+        while (!treeCandidates.isEmpty() && trees.size() < treeTarget && treeAttempts < treeTarget * 80) {
+            treeAttempts++;
+            IslandColumn base = treeCandidates.remove(random.nextInt(treeCandidates.size()));
+            long baseKey = packColumn(base.dx, base.dz);
             boolean tooClose = false;
-            for (long existingBase : treeBaseKeys) {
-                int ex = unpackX(existingBase);
-                int ez = unpackZ(existingBase);
-                int ddx = base[0] - ex;
-                int ddz = base[1] - ez;
+            for (long existing : treeBaseKeys) {
+                int ex = unpackX(existing);
+                int ez = unpackZ(existing);
+                int ddx = base.dx - ex;
+                int ddz = base.dz - ez;
                 if (ddx * ddx + ddz * ddz < 16) {
                     tooClose = true;
                     break;
@@ -293,92 +705,108 @@ public class EchoPortalRuinPiece extends StructurePiece {
             if (tooClose) {
                 continue;
             }
-            Map<Long, Byte> cells = generateChorusTree(RandomSource.create(random.nextLong()),
-                    centerX + base[0], topY + 1, centerZ + base[1]);
-            if (!treeFits(cells, allTreeCells, centerX, centerZ)) {
+            RandomSource treeRandom = RandomSource.create(random.nextLong());
+            BlockPos basePos = new BlockPos(centerX + base.dx, base.surfaceY + 1, centerZ + base.dz);
+            Map<Long, BlockState> captured = captureChorusTree(basePos, treeRandom);
+            if (captured.isEmpty()) {
                 continue;
             }
-            trees.add(new TreeInstance(cells, topY + 1));
-            treeBaseKeys.add(baseKey);
-            allTreeCells.putAll(cells);
-        }
-
-        // 4. 回响灵：围绕遗迹预留区成环状分布，位于岛面上方。
-        int wispTarget = clamp((int) Math.round(area / WISP_AREA_PER), 2, MAX_WISPS);
-        List<WispSpawn> wispSpawns = new ArrayList<>();
-        for (int i = 0; i < wispTarget; i++) {
-            double angle = (Math.PI * 2.0D * i / wispTarget) + (random.nextDouble() - 0.5D) * 0.7D;
-            double distance = WISP_RING_MIN + random.nextDouble() * (WISP_RING_MAX - WISP_RING_MIN);
-            double x = centerX + 0.5D + Math.cos(angle) * distance;
-            double z = centerZ + 0.5D + Math.sin(angle) * distance;
-            int y = topY + 3 + random.nextInt(3);
-            for (int tries = 0; tries < 8; tries++) {
-                BlockPos pos = BlockPos.containing(x, y, z);
-                if (!allTreeCells.containsKey(pos.asLong()) && !allTreeCells.containsKey(pos.above().asLong())) {
-                    break;
-                }
-                y++;
+            if (!treeFits(captured, columns, waterLevels, allTreeCells, centerX, centerZ, base)) {
+                continue;
             }
-            wispSpawns.add(new WispSpawn(x, y, z));
+            trees.add(new TreeInstance(captured));
+            treeBaseKeys.add(baseKey);
+            allTreeCells.putAll(captured);
         }
 
-        // 5. 汇总方块放置：岛体 + 水坑 + 树；水坑直接替换顶层的末地石。
+        // 3. 回响灵：围绕遗迹附近成簇分布，而不是均分角度绕圈。
+        int wispTarget = clamp((int) Math.round(area / WISP_AREA_PER), 2, MAX_WISPS);
+        int clusterCount = 1 + random.nextInt(2);
+        double[] anchorX = new double[clusterCount];
+        double[] anchorZ = new double[clusterCount];
+        for (int c = 0; c < clusterCount; c++) {
+            double angle = random.nextDouble() * Math.PI * 2.0D;
+            double dist = 3.2D + random.nextDouble() * 2.4D;
+            anchorX[c] = Math.cos(angle) * dist;
+            anchorZ[c] = Math.sin(angle) * dist;
+        }
+        List<WispSpawn> wisps = new ArrayList<>();
+        for (int i = 0; i < wispTarget; i++) {
+            boolean placed = false;
+            for (int tries = 0; tries < 24 && !placed; tries++) {
+                int cluster = random.nextInt(clusterCount);
+                double angle = random.nextDouble() * Math.PI * 2.0D;
+                double offset = Math.pow(random.nextDouble(), 1.5D) * 3.0D;
+                double dx = anchorX[cluster] + Math.cos(angle) * offset;
+                double dz = anchorZ[cluster] + Math.sin(angle) * offset;
+                double d2 = dx * dx + dz * dz;
+                if (d2 < 2.8D * 2.8D || d2 > shape.maxRadius * shape.maxRadius) {
+                    continue;
+                }
+                IslandColumn column = columns.get(packColumn((int) Math.round(dx), (int) Math.round(dz)));
+                if (column == null) {
+                    continue;
+                }
+                int y = column.surfaceY + 3 + random.nextInt(3);
+                BlockPos pos = new BlockPos(centerX + (int) Math.round(dx), y, centerZ + (int) Math.round(dz));
+                for (int bump = 0; bump < 4 && isTreeCellNear(allTreeCells, pos); bump++) {
+                    y++;
+                    pos = pos.above();
+                }
+                wisps.add(new WispSpawn(centerX + dx + 0.5D, y, centerZ + dz + 0.5D));
+                placed = true;
+            }
+            if (!placed) {
+                IslandColumn column = landColumns.get(random.nextInt(landColumns.size()));
+                int y = column.surfaceY + 3 + random.nextInt(3);
+                BlockPos pos = new BlockPos(centerX + column.dx, y, centerZ + column.dz);
+                for (int bump = 0; bump < 4 && isTreeCellNear(allTreeCells, pos); bump++) {
+                    y++;
+                    pos = pos.above();
+                }
+                wisps.add(new WispSpawn(centerX + column.dx + 0.5D, y, centerZ + column.dz + 0.5D));
+            }
+        }
+
+        // 4. 汇总方块放置：岛体 + 水坑 + 原版生成捕获的紫颂树。
         List<Placement> placements = new ArrayList<>();
         BlockState endStone = Blocks.END_STONE.defaultBlockState();
         BlockState water = Blocks.WATER.defaultBlockState();
-        for (Map.Entry<Long, Integer> entry : columnBottom.entrySet()) {
-            long key = entry.getKey();
-            int dx = unpackX(key);
-            int dz = unpackZ(key);
-            int bottomY = entry.getValue();
-            for (int y = bottomY; y <= topY; y++) {
-                boolean poolSurface = y == topY && waterCells.contains(key);
-                placements.add(new Placement(centerX + dx, y, centerZ + dz, poolSurface ? water : endStone));
+        for (IslandColumn column : columns.values()) {
+            int ax = centerX + column.dx;
+            int az = centerZ + column.dz;
+            long key = packColumn(column.dx, column.dz);
+            Integer waterY = waterLevels.get(key);
+            for (int y = column.bottomY; y <= column.surfaceY; y++) {
+                BlockState state = (waterY != null && y == waterY) ? water : endStone;
+                placements.add(new Placement(ax, y, az, state));
             }
         }
         for (TreeInstance tree : trees) {
-            addTreePlacements(placements, tree);
-        }
-
-        return new Layout(placements, frogSpawns, wispSpawns);
-    }
-
-    private static int[] pickPoolCenter(RandomSource random, int radius, Set<Long> topSet) {
-        double minCenter = EchoPortalRuinStructure.RUIN_CLEAR_RADIUS + 1.7D;
-        double maxCenter = radius - 3.2D;
-        if (maxCenter < minCenter) {
-            return null;
-        }
-        for (int attempt = 0; attempt < 80; attempt++) {
-            double angle = random.nextDouble() * Math.PI * 2.0D;
-            double distance = minCenter + random.nextDouble() * (maxCenter - minCenter);
-            int dx = (int) Math.round(Math.cos(angle) * distance);
-            int dz = (int) Math.round(Math.sin(angle) * distance);
-            if (topSet.contains(packColumn(dx, dz)) && isPoolRadiusAllowed(dx, dz, radius)) {
-                return new int[]{dx, dz};
+            for (Map.Entry<Long, BlockState> entry : tree.blocks.entrySet()) {
+                BlockPos pos = BlockPos.of(entry.getKey());
+                placements.add(new Placement(pos.getX(), pos.getY(), pos.getZ(), entry.getValue()));
             }
         }
-        return null;
+
+        return new Layout(placements, frogs, wisps);
     }
 
-    private static boolean isPoolRadiusAllowed(int dx, int dz, int radius) {
-        double distSqr = dx * (double) dx + dz * (double) dz;
-        double minRadius = EchoPortalRuinStructure.RUIN_CLEAR_RADIUS + 0.5D;
-        double maxRadius = radius - 2.1D;
-        return distSqr >= minRadius * minRadius && distSqr <= maxRadius * maxRadius;
-    }
-
-    private static boolean isPoolCellAllowed(int dx, int dz, int radius, Set<Long> topSet,
-                                             Set<Long> usedPoolCells) {
-        long key = packColumn(dx, dz);
-        if (!topSet.contains(key) || !isPoolRadiusAllowed(dx, dz, radius)) {
+    private static boolean poolCellAllowed(IslandColumn column, int waterY, Set<Long> usedPoolCells,
+                                            double maxPoolRadius) {
+        if (column == null || column.surfaceY != waterY || column.thickness < 2) {
+            return false;
+        }
+        double d2 = column.dx * (double) column.dx + column.dz * (double) column.dz;
+        double minR = EchoPortalRuinStructure.RUIN_CLEAR_RADIUS + 1.0D;
+        if (d2 < minR * minR || d2 > maxPoolRadius * maxPoolRadius) {
             return false;
         }
         for (long used : usedPoolCells) {
             int ux = unpackX(used);
             int uz = unpackZ(used);
-            int ddx = dx - ux;
-            int ddz = dz - uz;
+            int ddx = column.dx - ux;
+            int ddz = column.dz - uz;
             if (ddx * ddx + ddz * ddz < 9) {
                 return false;
             }
@@ -386,59 +814,87 @@ public class EchoPortalRuinPiece extends StructurePiece {
         return true;
     }
 
-    private static List<int[]> growPool(RandomSource random, int centerDx, int centerDz, int radius,
-                                        Set<Long> topSet, Set<Long> usedPoolCells) {
+    private static List<int[]> growPool(RandomSource random, IslandColumn start,
+                                        Map<Long, IslandColumn> columns, Set<Long> usedPoolCells,
+                                        double maxPoolRadius) {
         List<int[]> cells = new ArrayList<>();
-        Set<Long> blobKeys = new HashSet<>();
-        if (!isPoolCellAllowed(centerDx, centerDz, radius, topSet, usedPoolCells)) {
-            return cells;
-        }
-        cells.add(new int[]{centerDx, centerDz});
-        blobKeys.add(packColumn(centerDx, centerDz));
-        int targetSize = MIN_POOL_SIZE + random.nextInt(MAX_POOL_SIZE - MIN_POOL_SIZE + 1);
-        for (int iter = 0; iter < 160 && cells.size() < targetSize; iter++) {
-            int[] from = cells.get(random.nextInt(cells.size()));
-            Direction dir = Direction.Plane.HORIZONTAL.getRandomDirection(random);
-            int nx = from[0] + dir.getStepX();
-            int nz = from[1] + dir.getStepZ();
-            long key = packColumn(nx, nz);
-            if (blobKeys.contains(key) || !isPoolCellAllowed(nx, nz, radius, topSet, usedPoolCells)) {
-                continue;
+        Set<Long> blob = new HashSet<>();
+        cells.add(new int[]{start.dx, start.dz});
+        blob.add(packColumn(start.dx, start.dz));
+        int target = MIN_POOL_SIZE + random.nextInt(MAX_POOL_SIZE - MIN_POOL_SIZE + 1);
+        int waterY = start.surfaceY;
+        for (int iter = 0; iter < 120 && cells.size() < target; iter++) {
+            // 从所有水坑格的四邻候选里随机扩展，并轻微偏好与已有水坑贴边的位置，
+            // 得到紧凑但带凹口/斜角的不规则小水洼，而不是被强行填成矩形。
+            int bestX = 0;
+            int bestZ = 0;
+            double bestScore = -1.0D;
+            for (int[] cell : cells) {
+                for (Direction dir : Direction.Plane.HORIZONTAL) {
+                    int nx = cell[0] + dir.getStepX();
+                    int nz = cell[1] + dir.getStepZ();
+                    long key = packColumn(nx, nz);
+                    if (blob.contains(key)) {
+                        continue;
+                    }
+                    IslandColumn candidate = columns.get(key);
+                    if (!poolCellAllowed(candidate, waterY, usedPoolCells, maxPoolRadius)) {
+                        continue;
+                    }
+                    int neighbors = 0;
+                    for (Direction check : Direction.Plane.HORIZONTAL) {
+                        if (blob.contains(packColumn(nx + check.getStepX(), nz + check.getStepZ()))) {
+                            neighbors++;
+                        }
+                    }
+                    double score = neighbors * 0.55D + random.nextDouble() * 1.55D;
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestX = nx;
+                        bestZ = nz;
+                    }
+                }
             }
-            blobKeys.add(key);
-            cells.add(new int[]{nx, nz});
+            if (bestScore < 0.0D) {
+                break;
+            }
+            long key = packColumn(bestX, bestZ);
+            blob.add(key);
+            cells.add(new int[]{bestX, bestZ});
         }
         return cells;
     }
 
-    private static BlockPos pickShore(RandomSource random, List<int[]> poolCells, Set<Long> waterCells,
-                                      List<int[]> topCells, Set<Long> topSet, Set<Long> usedShore,
-                                      int centerX, int topY, int centerZ) {
-        List<int[]> candidates = new ArrayList<>();
+    private static BlockPos pickShore(RandomSource random, Pool pool, Map<Long, IslandColumn> columns,
+                                      Set<Long> waterCells, Set<Long> usedShore, int centerX, int centerZ) {
+        List<IslandColumn> preferred = new ArrayList<>();
+        List<IslandColumn> others = new ArrayList<>();
         Set<Long> seen = new HashSet<>();
-        for (int[] cell : poolCells) {
+        for (int[] cell : pool.cells) {
             for (Direction dir : Direction.Plane.HORIZONTAL) {
                 int nx = cell[0] + dir.getStepX();
                 int nz = cell[1] + dir.getStepZ();
                 long key = packColumn(nx, nz);
-                if (seen.add(key) && topSet.contains(key) && !waterCells.contains(key) && !usedShore.contains(key)) {
-                    candidates.add(new int[]{nx, nz});
+                if (!seen.add(key) || waterCells.contains(key) || usedShore.contains(key)) {
+                    continue;
+                }
+                IslandColumn column = columns.get(key);
+                if (column == null) {
+                    continue;
+                }
+                if (column.surfaceY == pool.waterY) {
+                    preferred.add(column);
+                } else {
+                    others.add(column);
                 }
             }
         }
-        if (candidates.isEmpty()) {
-            for (int[] cell : topCells) {
-                long key = packColumn(cell[0], cell[1]);
-                if (!waterCells.contains(key) && !usedShore.contains(key)) {
-                    candidates.add(cell);
-                }
-            }
-        }
+        List<IslandColumn> candidates = preferred.isEmpty() ? others : preferred;
         if (candidates.isEmpty()) {
             return null;
         }
-        int[] pick = candidates.get(random.nextInt(candidates.size()));
-        return new BlockPos(centerX + pick[0], topY + 1, centerZ + pick[1]);
+        IslandColumn pick = candidates.get(random.nextInt(candidates.size()));
+        return new BlockPos(centerX + pick.dx, pick.surfaceY + 1, centerZ + pick.dz);
     }
 
     private static boolean isNearWater(int dx, int dz, Set<Long> waterCells, int range) {
@@ -452,140 +908,128 @@ public class EchoPortalRuinPiece extends StructurePiece {
         return false;
     }
 
-    private static boolean treeFits(Map<Long, Byte> cells, Map<Long, Byte> allTreeCells,
-                                    int centerX, int centerZ) {
-        // 树冠可以向中心稍微探出，但树干和大部分树冠仍避免覆盖中心的遗迹空地。
-        double clearRadius = Math.max(1.0D, EchoPortalRuinStructure.RUIN_CLEAR_RADIUS - 2.0D);
+    private static boolean isTreeCellNear(Map<Long, BlockState> allTreeCells, BlockPos pos) {
+        return allTreeCells.containsKey(pos.asLong()) || allTreeCells.containsKey(pos.above().asLong());
+    }
+
+    /**
+     * 在原版 {@link ChorusPlantFeature} 的虚拟捕获环境里生成紫颂树：
+     * 用动态代理的 {@link WorldGenLevel} 拦截 setBlock，把整个树形结构及正确的六向连接、
+     * 紫颂花年龄全部原样录下来，再按区块写回真实世界。
+     */
+    private static Map<Long, BlockState> captureChorusTree(BlockPos base, RandomSource random) {
+        Map<Long, BlockState> captured = new LinkedHashMap<>();
+        BlockPos support = base.below();
+        BlockState endStone = Blocks.END_STONE.defaultBlockState();
+        BlockState air = Blocks.AIR.defaultBlockState();
+        WorldGenLevel proxy = (WorldGenLevel) Proxy.newProxyInstance(
+                EchoPortalRuinPiece.class.getClassLoader(),
+                new Class<?>[]{WorldGenLevel.class},
+                (p, method, args) -> {
+                    switch (method.getName()) {
+                        case "getBlockState": {
+                            BlockPos pos = (BlockPos) args[0];
+                            BlockState state = captured.get(pos.asLong());
+                            if (state != null) {
+                                return state;
+                            }
+                            return pos.equals(support) ? endStone : air;
+                        }
+                        case "isEmptyBlock": {
+                            BlockPos pos = (BlockPos) args[0];
+                            BlockState state = captured.get(pos.asLong());
+                            if (state != null) {
+                                return state.isAir();
+                            }
+                            return !pos.equals(support);
+                        }
+                        case "setBlock": {
+                            captured.put(((BlockPos) args[0]).asLong(), (BlockState) args[1]);
+                            return true;
+                        }
+                        case "removeBlock": {
+                            captured.remove(((BlockPos) args[0]).asLong());
+                            return true;
+                        }
+                        case "getRandom":
+                            return random;
+                        case "getMinY":
+                            return -64;
+                        case "getMaxY":
+                            return 320;
+                        case "isOutsideBuildHeight": {
+                            int y = args[0] instanceof BlockPos pos ? pos.getY() : (Integer) args[0];
+                            return y < -64 || y >= 320;
+                        }
+                        default: {
+                            Class<?> returnType = method.getReturnType();
+                            if (returnType == boolean.class) {
+                                return false;
+                            }
+                            if (returnType == int.class) {
+                                return 0;
+                            }
+                            if (returnType == long.class) {
+                                return 0L;
+                            }
+                            if (returnType == float.class) {
+                                return 0.0F;
+                            }
+                            if (returnType == double.class) {
+                                return 0.0D;
+                            }
+                            return null;
+                        }
+                    }
+                });
+        new ChorusPlantFeature().place(proxy, null, random, base);
+        if (captured.isEmpty()) {
+            // 数据包标签尚未绑定时的兜底；在正常游戏内 ChorusPlantFeature 会成功。
+            ChorusFlowerBlock.generatePlant(proxy, base, random, 8);
+        }
+        return captured;
+    }
+
+    private static boolean treeFits(Map<Long, BlockState> captured, Map<Long, IslandColumn> columns,
+                                    Map<Long, Integer> waterLevels, Map<Long, BlockState> allTreeCells,
+                                    int centerX, int centerZ, IslandColumn base) {
+        double clearRadius = Math.max(0.0D, EchoPortalRuinStructure.RUIN_CLEAR_RADIUS - 2.0D);
         double clearSqr = clearRadius * clearRadius;
-        for (long key : cells.keySet()) {
+        int bboxLimit = EchoPortalRuinStructure.ISLAND_BBOX_RADIUS - 2;
+        for (long key : captured.keySet()) {
+            BlockPos pos = BlockPos.of(key);
+            int dx = pos.getX() - centerX;
+            int dz = pos.getZ() - centerZ;
+            if (Math.abs(dx) > bboxLimit || Math.abs(dz) > bboxLimit) {
+                return false;
+            }
+            if (dx * (double) dx + dz * (double) dz < clearSqr) {
+                return false;
+            }
             if (allTreeCells.containsKey(key)) {
                 return false;
             }
-            BlockPos pos = BlockPos.of(key);
             for (Direction dir : Direction.values()) {
                 if (allTreeCells.containsKey(pos.relative(dir).asLong())) {
                     return false;
                 }
             }
-            int dx = pos.getX() - centerX;
-            int dz = pos.getZ() - centerZ;
-            if (dx * (double) dx + dz * (double) dz < clearSqr) {
+            long columnKey = packColumn(dx, dz);
+            Integer waterY = waterLevels.get(columnKey);
+            IslandColumn column = columns.get(columnKey);
+            if (waterY != null) {
+                if (pos.getY() <= waterY) {
+                    return false;
+                }
+            } else if (column != null) {
+                if (pos.getY() <= column.surfaceY) {
+                    return false;
+                }
+            } else if (pos.getY() <= base.surfaceY) {
                 return false;
             }
         }
         return true;
-    }
-
-    private static Map<Long, Byte> generateChorusTree(RandomSource random, int baseX, int baseY, int baseZ) {
-        Map<Long, Byte> cells = new LinkedHashMap<>();
-        BlockPos origin = new BlockPos(baseX, baseY, baseZ);
-        // 从 origin 下方一格开始向上生长，使第一块紫颂植物正好落在 baseY（岛面之上），
-        // 而不是悬空一格。
-        growChorusSegment(random, cells, origin.below(), 0, origin, baseY);
-        if (!cells.containsValue(FLOWER)) {
-            BlockPos best = null;
-            for (Map.Entry<Long, Byte> entry : cells.entrySet()) {
-                if (entry.getValue() != PLANT) {
-                    continue;
-                }
-                BlockPos pos = BlockPos.of(entry.getKey());
-                if (!cells.containsKey(pos.above().asLong()) && (best == null || pos.getY() > best.getY())) {
-                    best = pos;
-                }
-            }
-            if (best != null) {
-                cells.put(best.above().asLong(), FLOWER);
-            }
-        }
-        return cells;
-    }
-
-    private static void growChorusSegment(RandomSource random, Map<Long, Byte> cells, BlockPos tip,
-                                          int depth, BlockPos origin, int baseY) {
-        int length = 1 + random.nextInt(4);
-        if (depth == 0) {
-            length += 1;
-        }
-        int grown = 0;
-        for (int i = 1; i <= length; i++) {
-            BlockPos pos = tip.above(i);
-            if (pos.getY() > baseY + TREE_MAX_HEIGHT) {
-                break;
-            }
-            if (Math.abs(pos.getX() - origin.getX()) > TREE_MAX_SPREAD
-                    || Math.abs(pos.getZ() - origin.getZ()) > TREE_MAX_SPREAD) {
-                break;
-            }
-            if (cells.containsKey(pos.asLong())) {
-                break;
-            }
-            cells.put(pos.asLong(), PLANT);
-            grown++;
-        }
-        if (grown == 0) {
-            return;
-        }
-        BlockPos top = tip.above(grown);
-        boolean branched = false;
-        if (depth < TREE_MAX_DEPTH) {
-            int branchTries = 1 + random.nextInt(3);
-            for (int t = 0; t < branchTries; t++) {
-                Direction dir = Direction.Plane.HORIZONTAL.getRandomDirection(random);
-                BlockPos side = top.relative(dir);
-                if (side.getY() > baseY + TREE_MAX_HEIGHT) {
-                    continue;
-                }
-                if (Math.abs(side.getX() - origin.getX()) > TREE_MAX_SPREAD
-                        || Math.abs(side.getZ() - origin.getZ()) > TREE_MAX_SPREAD) {
-                    continue;
-                }
-                if (cells.containsKey(side.asLong())) {
-                    continue;
-                }
-                boolean clear = true;
-                for (Direction check : Direction.values()) {
-                    if (check == dir.getOpposite()) {
-                        continue;
-                    }
-                    if (cells.containsKey(side.relative(check).asLong())) {
-                        clear = false;
-                        break;
-                    }
-                }
-                if (!clear) {
-                    continue;
-                }
-                cells.put(side.asLong(), PLANT);
-                branched = true;
-                growChorusSegment(random, cells, side, depth + 1, origin, baseY);
-            }
-        }
-        if (!branched && !cells.containsKey(top.asLong())) {
-            cells.put(top.asLong(), FLOWER);
-        }
-    }
-
-    private static void addTreePlacements(List<Placement> placements, TreeInstance tree) {
-        BlockState chorusFlower = Blocks.CHORUS_FLOWER.defaultBlockState()
-                .setValue(ChorusFlowerBlock.AGE, 5);
-        for (Map.Entry<Long, Byte> entry : tree.cells.entrySet()) {
-            BlockPos pos = BlockPos.of(entry.getKey());
-            if (entry.getValue() == FLOWER) {
-                placements.add(new Placement(pos.getX(), pos.getY(), pos.getZ(), chorusFlower));
-                continue;
-            }
-            BlockState state = Blocks.CHORUS_PLANT.defaultBlockState();
-            for (Direction dir : Direction.values()) {
-                boolean connected;
-                if (dir == Direction.DOWN) {
-                    connected = tree.cells.containsKey(pos.below().asLong()) || pos.getY() == tree.baseY;
-                } else {
-                    connected = tree.cells.containsKey(pos.relative(dir).asLong());
-                }
-                state = state.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(dir), connected);
-            }
-            placements.add(new Placement(pos.getX(), pos.getY(), pos.getZ(), state));
-        }
     }
 
     private static long packColumn(int dx, int dz) {
@@ -604,6 +1048,66 @@ public class EchoPortalRuinPiece extends StructurePiece {
         return Math.max(min, Math.min(max, value));
     }
 
+    private static double clamp(double value, double min, double max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    private static final class MaskCell {
+        final int dx;
+        final int dz;
+        final int topDy;
+        final int bottomDy;
+
+        MaskCell(int dx, int dz, int topDy, int bottomDy) {
+            this.dx = dx;
+            this.dz = dz;
+            this.topDy = topDy;
+            this.bottomDy = bottomDy;
+        }
+    }
+
+    private static final class MaskResult {
+        final List<MaskCell> cells;
+        final boolean clipped;
+        final double centroidX;
+        final double centroidZ;
+        final double maxRadius;
+
+        MaskResult(List<MaskCell> cells, boolean clipped, double centroidX, double centroidZ, double maxRadius) {
+            this.cells = cells;
+            this.clipped = clipped;
+            this.centroidX = centroidX;
+            this.centroidZ = centroidZ;
+            this.maxRadius = maxRadius;
+        }
+    }
+
+    private static final class IslandColumn {
+        final int dx;
+        final int dz;
+        final int surfaceY;
+        final int bottomY;
+        final int thickness;
+
+        IslandColumn(int dx, int dz, int surfaceY, int bottomY) {
+            this.dx = dx;
+            this.dz = dz;
+            this.surfaceY = surfaceY;
+            this.bottomY = bottomY;
+            this.thickness = surfaceY - bottomY + 1;
+        }
+    }
+
+    private static final class Shape {
+        final Map<Long, IslandColumn> columns;
+        final double maxRadius;
+
+        Shape(Map<Long, IslandColumn> columns, double maxRadius) {
+            this.columns = columns;
+            this.maxRadius = maxRadius;
+        }
+    }
+
     private static final class Placement {
         final int x;
         final int y;
@@ -620,19 +1124,19 @@ public class EchoPortalRuinPiece extends StructurePiece {
 
     private static final class Pool {
         final List<int[]> cells;
+        final int waterY;
 
-        Pool(List<int[]> cells) {
+        Pool(List<int[]> cells, int waterY) {
             this.cells = cells;
+            this.waterY = waterY;
         }
     }
 
     private static final class TreeInstance {
-        final Map<Long, Byte> cells;
-        final int baseY;
+        final Map<Long, BlockState> blocks;
 
-        TreeInstance(Map<Long, Byte> cells, int baseY) {
-            this.cells = cells;
-            this.baseY = baseY;
+        TreeInstance(Map<Long, BlockState> blocks) {
+            this.blocks = blocks;
         }
     }
 
