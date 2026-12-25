@@ -88,7 +88,13 @@ All notable changes to Minecraft Sails Edition are documented in this file.
     deep (end stone directly below the water), grown by randomized 4-neighbour
     expansion with only a slight adjacency preference (`neighbours*0.55 +
     random*1.55`) for irregular puddles rather than forced rectangles; one
-    `voidcrystal_frog` spawns on a dry, unoccupied shore cell per pool.
+    `voidcrystal_frog` spawns on a dry, unoccupied shore cell per pool. Pools
+    are now forced fully inside the island: every water cell needs all 8
+    horizontal neighbours at water level to be either same-pool water or solid
+    island surface at/above water level, plus every column within Chebyshev
+    distance 2 must exist in the island body; fewer pools are acceptable on
+    small islands rather than placing water near the rim where block
+    disturbance would let it flow off.
   - Chorus trees: `clamp(round(area / 50), 1, 5)` complete trees produced by
     calling vanilla `ChorusPlantFeature.place` through a capture proxy, then
     validated by `treeFits` and written back to the real chunk (no hand-written

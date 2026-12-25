@@ -113,12 +113,13 @@
 - 选址：锚点取当前区块中心 `(chunkPos.getBlockX(8), getBlockZ(8))`；先用 `couldValidBiomeExistInTerrainColumn` 确认群系，再用原版 `getBaseColumn(...).findTopSolidBlockY()` 以步长 7 扫描半径 21 格内的 25 个采样点，要求全部为虚空（无天然末地地形），因此浮岛只会生成在天然外岛之间的真实空隙中；`topY = 58 + random(0..9)`（与天然外岛同高，不再抬高悬空）。若 `topY > maxY - 24` 则跳过。
 - 岛体：复用原版末地地形语言——`EndIslandFunction` 高度场（自建 `CompileContext`，`LegacyRandomSource(seed)`，8 格晶格双线性采样）+ `BlendedNoise(0.25, 0.25, 80, 160, 4)` 3D 噪声 + 原版 `slideEnd` 垂直包络（`MASK_BIAS=0.30`、`BASE_NOISE_WEIGHT=0.60`、`VERTICAL_SCALE=2.5`、`BASE_NOISE_SPREAD=4`、`MASK_RADIUS=22`）；取 8 邻域 BFS 主连通体，面积目标 ≥280 格（自适应最多 6 轮）；按质心平移并记录顶/底偏移。生成片段包围盒为水平半径 24、竖直 `topY-26..topY+20`，NBT 保存 `LayoutSeed/CenterX/TopY/CenterZ`。
 - 预留区：岛心半径 4.5 格（`RUIN_CLEAR_RADIUS`）留给后续「回响传送门遗迹」本体，目前为空地。
-- 水坑：数量 `clamp(round(area / 50), 1, 5)`，单坑 4–7 格；要求同列厚度 ≥2 且同一 `surfaceY`，以随机四邻生长（邻居权重 0.55 + 随机 1.55，仅轻微偏好贴边）得到紧凑但带凹口的不规则小水洼；嵌在岛面内一格深，水下方为末地石，水坑间最小间距 3 格。
+- 水坑：数量 `clamp(round(area / 50), 1, 5)`，单坑 4–7 格；要求同列厚度 ≥2 且同一 `surfaceY`，以随机四邻生长（邻居权重 0.55 + 随机 1.55，仅轻微偏好贴边）得到紧凑但带凹口的不规则小水洼；嵌在岛面内一格深，水下方为末地石，水坑间最小间距 3 格。为保证方块扰动后水不外流，每个候选水格还必须满足：其紧邻 8 格在水面高度必须是同池水或高度不低于水面的实心岛面（形成一圈实心池壁），且切比雪夫距离 2 格内的所有列都必须存在于岛体（离岛缘至少留 2 格余量）；内部空间不足时宁可少生成水坑，也不把水坑放到岛缘。
 - 虚晶蛙：每个水坑岸边选 1 个非水、未占用岛面格生成 1 只（每坑 1 只）；实体的区块恰好在其所属区块的 `postProcess` 创建，不跨区块重复/截断。
 - 紫颂树：数量 `clamp(round(area / 50), 1, 5)`；调用原版 `ChorusPlantFeature.place`（动态代理 `WorldGenLevel` 捕获其 `setBlock` 写入，等价于 `ChorusFlowerBlock.generatePlant`）生成完整紫颂树，再由 `treeFits` 校验包围盒、岛心净空（2.5 格）、不与岛面水坑或邻近树相邻，通过后写回区块；树基落在岛面末地石上。
 - 回响灵：数量 `clamp(round(area / 30), 2, 10)`；在距岛心 3.2–5.6 格处取 1–2 个随机簇锚点，每只按 `random^1.5 * 3.0` 偏移，拒绝水平半径 <2.8 或离岛/无列的位置；y 取所在列 `surfaceY + 3..5`，遇树向上避让；不再使用均分角度圆环。
 - 存档与重载补生成：首次生成按所属区块在 `postProcess` 内创建实体；同时 `patches/client.patch` / `patches/server.patch` 注入 `ServerLevel.startTickingChunk(LevelChunk)` entry hook → `EchoPortalRuinPiece.onChunkStartTicking`。仅在末地触发，以区块中心 `(cx, 64, cz)` 为探针经 `StructureManager.getStructureWithPieceAt` 定位该遗迹片段，再通过 `level.getServer().execute` 延迟到下一 tick（避免区块刚进入 ticking 时实体尚未挂回导致重复生成）扫描本区块内的 `VoidcrystalFrog` / `EchoWisp`，按布局中属于本区块的坑位/灵位补足缺失个体。仅补实体，不重新铺设水坑或树；区块未加载时不会触发任何扫描或生成。
 - 实机验证（2026-12-25，MDL 实例 `sails-26.4` + Despotes，`26.4.1-sails.5`，New World 新岛中心 `(197336, 198328)`）：在天然大岛之间的真实空隙生成 `TopY=60` 的浮岛，实际表面高度 y44–63（与天然外岛同层），5 个水坑面积 6/5/5/5/5 格、全部一格深、水面 y60/61，5 棵紫颂树（5 个连通簇，共 12 朵紫颂花）；区块卸载前清理 5 只虚晶蛙 + 10 只回响灵，离开卸载再返回后按原布局补回 5 只虚晶蛙 + 10 只回响灵，再次卸载重载不会叠加；首次加载未见重复实体。
+- 水坑内嵌约束验证（2026-12-25，New World 另一座新岛中心 `(299768, 301272)`，`TopY=64`）：4 个连通水坑面积 4/7/5/5 格、共 21 个水格全部位于 y64 一格深；离线逐格校验每个水格紧邻 8 格均为末地石或同池水（异常 0 格），2 格余量内列均属岛体，坑间不连通；实机俯视确认水坑全部完整嵌入岛体内部，池壁一圈末地石，离岛缘有安全间隔。
 
 ## 5. 状态效果
 

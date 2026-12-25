@@ -611,7 +611,7 @@ public class EchoPortalRuinPiece extends StructurePiece {
         for (int attempt = 0; attempt < poolTarget * 240 && pools.size() < poolTarget; attempt++) {
             IslandColumn start = landColumns.get(random.nextInt(landColumns.size()));
             long startKey = packColumn(start.dx, start.dz);
-            if (!poolCellAllowed(start, start.surfaceY, usedPoolCells, maxPoolRadius)) {
+            if (!poolCellAllowed(start, start.surfaceY, columns, Set.of(startKey), usedPoolCells, maxPoolRadius)) {
                 continue;
             }
             List<int[]> blob = growPool(random, start, columns, usedPoolCells, maxPoolRadius);
@@ -632,7 +632,8 @@ public class EchoPortalRuinPiece extends StructurePiece {
             List<IslandColumn> shuffled = new ArrayList<>(landColumns);
             for (int i = 0; i < 400 && pools.isEmpty() && !shuffled.isEmpty(); i++) {
                 IslandColumn start = shuffled.get(random.nextInt(shuffled.size()));
-                if (!poolCellAllowed(start, start.surfaceY, usedPoolCells, maxPoolRadius)) {
+                long startKey = packColumn(start.dx, start.dz);
+                if (!poolCellAllowed(start, start.surfaceY, columns, Set.of(startKey), usedPoolCells, maxPoolRadius)) {
                     continue;
                 }
                 List<int[]> blob = growPool(random, start, columns, usedPoolCells, maxPoolRadius);
@@ -792,7 +793,8 @@ public class EchoPortalRuinPiece extends StructurePiece {
         return new Layout(placements, frogs, wisps);
     }
 
-    private static boolean poolCellAllowed(IslandColumn column, int waterY, Set<Long> usedPoolCells,
+    private static boolean poolCellAllowed(IslandColumn column, int waterY, Map<Long, IslandColumn> columns,
+                                            Set<Long> poolCells, Set<Long> usedPoolCells,
                                             double maxPoolRadius) {
         if (column == null || column.surfaceY != waterY || column.thickness < 2) {
             return false;
@@ -809,6 +811,26 @@ public class EchoPortalRuinPiece extends StructurePiece {
             int ddz = column.dz - uz;
             if (ddx * ddx + ddz * ddz < 9) {
                 return false;
+            }
+        }
+        // 水坑必须完整嵌在岛体内部：
+        // - 紧邻的 8 格要么是本水坑的水格，要么是高度不低于水面的实心岛面（天然池壁，水不会侧漏）；
+        // - 切比雪夫距离 2 以内所有列都必须仍是岛体，保证水格离岛缘至少 2 格，不会被边缘扰动带穿。
+        for (int ox = -2; ox <= 2; ox++) {
+            for (int oz = -2; oz <= 2; oz++) {
+                if (ox == 0 && oz == 0) {
+                    continue;
+                }
+                long neighborKey = packColumn(column.dx + ox, column.dz + oz);
+                IslandColumn neighbor = columns.get(neighborKey);
+                if (neighbor == null) {
+                    return false;
+                }
+                if (Math.max(Math.abs(ox), Math.abs(oz)) == 1
+                        && !poolCells.contains(neighborKey)
+                        && neighbor.surfaceY < waterY) {
+                    return false;
+                }
             }
         }
         return true;
@@ -838,7 +860,7 @@ public class EchoPortalRuinPiece extends StructurePiece {
                         continue;
                     }
                     IslandColumn candidate = columns.get(key);
-                    if (!poolCellAllowed(candidate, waterY, usedPoolCells, maxPoolRadius)) {
+                    if (!poolCellAllowed(candidate, waterY, columns, blob, usedPoolCells, maxPoolRadius)) {
                         continue;
                     }
                     int neighbors = 0;
