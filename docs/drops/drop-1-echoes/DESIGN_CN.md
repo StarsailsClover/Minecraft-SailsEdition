@@ -1,6 +1,6 @@
 # Drop 1 实现实况（as-built）：末地回响 Echoes of the Void
 
-> 状态：**实现实况 v2.1**，2026-12-25 按分支 `26.4.1-sails.5` 及工作区核对（含回响传送门遗迹·浮岛小生态阶段）。
+> 状态：**实现实况 v2.2**，2026-12-25 按分支 `26.4.1-sails.5` 及工作区核对（含回响传送门遗迹·浮岛小生态阶段）。
 > 初版设计稿 v1.0（2026-12-21）仅作历史存档；与开发 / 美工交流后的实际结果以本文为准。
 > 代码依据：`content/src/`、`resources/`、`patches/client.patch`、`patches/server.patch`、`docs/drops/drop-1-echoes/art/v0.5/`、`CHANGELOG.md`。
 
@@ -117,9 +117,10 @@
 - 虚晶蛙：每个水坑岸边选 1 个非水、未占用岛面格生成 1 只（每坑 1 只）；实体的区块恰好在其所属区块的 `postProcess` 创建，不跨区块重复/截断。
 - 紫颂树：数量 `clamp(round(area / 50), 1, 5)`；调用原版 `ChorusPlantFeature.place`（动态代理 `WorldGenLevel` 捕获其 `setBlock` 写入，等价于 `ChorusFlowerBlock.generatePlant`）生成完整紫颂树，再由 `treeFits` 校验包围盒、岛心净空（2.5 格）、不与岛面水坑或邻近树相邻，通过后写回区块；树基落在岛面末地石上。
 - 回响灵：数量 `clamp(round(area / 30), 2, 10)`；在距岛心 3.2–5.6 格处取 1–2 个随机簇锚点，每只按 `random^1.5 * 3.0` 偏移，拒绝水平半径 <2.8 或离岛/无列的位置；y 取所在列 `surfaceY + 3..5`，遇树向上避让；不再使用均分角度圆环。
-- 存档与重载补生成：首次生成按所属区块在 `postProcess` 内创建实体；同时 `patches/client.patch` / `patches/server.patch` 注入 `ServerLevel.startTickingChunk(LevelChunk)` entry hook → `EchoPortalRuinPiece.onChunkStartTicking`。仅在末地触发，以区块中心 `(cx, 64, cz)` 为探针经 `StructureManager.getStructureWithPieceAt` 定位该遗迹片段，再通过 `level.getServer().execute` 延迟到下一 tick（避免区块刚进入 ticking 时实体尚未挂回导致重复生成）扫描本区块内的 `VoidcrystalFrog` / `EchoWisp`，按布局中属于本区块的坑位/灵位补足缺失个体。仅补实体，不重新铺设水坑或树；区块未加载时不会触发任何扫描或生成。
+- 存档与重载补生成：首次生成按所属区块在 `postProcess` 内创建实体；同时 `patches/client.patch` / `patches/server.patch` 注入 `ServerLevel.startTickingChunk(LevelChunk)` entry hook → `EchoPortalRuinPiece.onChunkStartTicking` 登记待检查片段，以及 `ServerLevel.tick(BooleanSupplier)` before-return hook → `EchoPortalRuinPiece.onLevelTick`。仅在末地触发，以区块中心 `(cx, 64, cz)` 为探针经 `StructureManager.getStructureWithPieceAt` 定位片段并按岛去重；`onLevelTick` 每 tick 等待片段包围盒覆盖的全部区块已加载且 `level.areEntitiesLoaded(chunkPos.pack())` 为真（26.4.1 实体保存在独立 `entities` 区域并异步反序列化，避免刚进入 ticking 时误判为 0），再对整个岛体 AABB 统计存活 `VoidcrystalFrog` / `EchoWisp` 总数并按最近槽位认领，只对未认领且仍缺失的槽位补生成；等待超时 200 tick 后放弃。仅补实体，不重新铺设水坑或树；区块未加载时不会触发任何扫描或生成。
 - 实机验证（2026-12-25，MDL 实例 `sails-26.4` + Despotes，`26.4.1-sails.5`，New World 新岛中心 `(197336, 198328)`）：在天然大岛之间的真实空隙生成 `TopY=60` 的浮岛，实际表面高度 y44–63（与天然外岛同层），5 个水坑面积 6/5/5/5/5 格、全部一格深、水面 y60/61，5 棵紫颂树（5 个连通簇，共 12 朵紫颂花）；区块卸载前清理 5 只虚晶蛙 + 10 只回响灵，离开卸载再返回后按原布局补回 5 只虚晶蛙 + 10 只回响灵，再次卸载重载不会叠加；首次加载未见重复实体。
 - 水坑内嵌约束验证（2026-12-25，New World 另一座新岛中心 `(299768, 301272)`，`TopY=64`）：4 个连通水坑面积 4/7/5/5 格、共 21 个水格全部位于 y64 一格深；离线逐格校验每个水格紧邻 8 格均为末地石或同池水（异常 0 格），2 格余量内列均属岛体，坑间不连通；实机俯视确认水坑全部完整嵌入岛体内部，池壁一圈末地石，离岛缘有安全间隔。
+- 实体重复修复验证（2026-12-25，同岛 `(299768, 301272)`）：旧逻辑曾在该岛累积 12 只虚晶蛙 / 30 只回响灵（3 份完整布局，回响灵按 `HomePos` 为 10 个刷点各 3 只），根因是实体异步加载未完成时按单区块误判为 0 并整套补生成，且跨区块游走会导致单区块统计漂移。改为整岛总数对账并等待实体加载完成后：清空全部两族实体，离岛卸载再返回补回 4 只虚晶蛙 + 10 只回响灵；再次卸载重载仍为 4 + 10；再击杀 1 只虚晶蛙后卸载重载只补回 1 只（4 + 10）；卸载时落盘实体 NBT 复核为 4 只虚晶蛙 + 10 只回响灵。
 
 ## 5. 状态效果
 
@@ -129,8 +130,8 @@
 ## 6. 技术落点现状
 
 `patches/client.patch`（v3，`26.4.1-sails.5`，175 条 `resource-copy`）：
-- `class-add`（当前共 37 个类）：`EchoWisp`、`EchoWispAnimations`、`EchoWispModel`、`EchoWispRenderer`、`EchoWispRenderState`、`EchoPortalRuinPiece`（含 `$1` / `$IslandColumn` / `$MaskCell` / `$MaskResult` / `$Shape` / `$Layout` / `$Placement` / `$Pool` / `$TreeInstance` / `$WispSpawn` 10 个内部类）、`EchoPortalRuinStructure`、`EyeOfEcho`、`EyeOfEchoItem`、`SailsBlink`、`SailsClient`、`SailsClientHooks`、`SailsClusterBlock`、`SailsClusterBlockItem`、`SailsContent`、`SailsCreativeIntegration`、`SailsEndermiteSpawn`、`SailsHooks`、`SailsLampBlock`、`SailsMobEffect`、`SailsOreBlock`、`SailsOreBlockItem`、`SailsStairBlock`、`VoidcrystalFrog`、`VoidcrystalFrogRenderer`、`VoidcrystalPreset`、`VoidcrystalSpyglassItem`。
-- `hook-inject`：`BuiltinRegistryBuilder.bootStrap`（freeze 前 → `SailsContent.bootstrap`）、`ServerPlayer.tick` ×2（`SailsBlink.tick`、`SailsEndermiteSpawn.tick`）、`BuiltInClientRegistries.bootStrap` → `SailsClient.setup`、`DefaultAttributes.getSupplier` → `SailsContent.onDefaultAttributesLookup`、`Block.playerDestroy` → `SailsEndermiteSpawn.onChorusBroken`、`CreativeModeTab.buildContents` → `SailsCreativeIntegration.onBuildContents`、`ServerLevel.startTickingChunk` → `EchoPortalRuinPiece.onChunkStartTicking`（末地回响遗迹区块重载补生成生态）。
+- `class-add`（当前共 38 个类）：`EchoWisp`、`EchoWispAnimations`、`EchoWispModel`、`EchoWispRenderer`、`EchoWispRenderState`、`EchoPortalRuinPiece`（含 `$1` / `$IslandColumn` / `$MaskCell` / `$MaskResult` / `$Shape` / `$Layout` / `$Placement` / `$Pool` / `$TreeInstance` / `$WispSpawn` / `$PendingEcology` 11 个内部类）、`EchoPortalRuinStructure`、`EyeOfEcho`、`EyeOfEchoItem`、`SailsBlink`、`SailsClient`、`SailsClientHooks`、`SailsClusterBlock`、`SailsClusterBlockItem`、`SailsContent`、`SailsCreativeIntegration`、`SailsEndermiteSpawn`、`SailsHooks`、`SailsLampBlock`、`SailsMobEffect`、`SailsOreBlock`、`SailsOreBlockItem`、`SailsStairBlock`、`VoidcrystalFrog`、`VoidcrystalFrogRenderer`、`VoidcrystalPreset`、`VoidcrystalSpyglassItem`。
+- `hook-inject`：`BuiltinRegistryBuilder.bootStrap`（freeze 前 → `SailsContent.bootstrap`）、`ServerPlayer.tick` ×2（`SailsBlink.tick`、`SailsEndermiteSpawn.tick`）、`BuiltInClientRegistries.bootStrap` → `SailsClient.setup`、`DefaultAttributes.getSupplier` → `SailsContent.onDefaultAttributesLookup`、`Block.playerDestroy` → `SailsEndermiteSpawn.onChorusBroken`、`CreativeModeTab.buildContents` → `SailsCreativeIntegration.onBuildContents`、`ServerLevel.startTickingChunk` → `EchoPortalRuinPiece.onChunkStartTicking`（末地回响遗迹区块进入 ticking 时登记待补生成生态）、`ServerLevel.tick` before-return → `EchoPortalRuinPiece.onLevelTick`（等待区块与实体加载完成后按整岛总数对账补缺）。
 - `call-redirect`：静视（`isLookingAtMe`）；`sails` 命名空间（client/server 各一处 `exposeNamespace` 转发）；`DefaultAttributes.validate` 放行（`hasSupplierSails`）；虚晶望远镜（`Camera.tickFov` 的 `getFieldOfViewModifier` 与 `Math.clamp`、`Player.isScoping` 的 `ItemStack.is` 共 3 处）；`Frog.canEat`（2 处）。
 - `json-patch`：`mineable/pickaxe`、`needs_iron_tool` 追加 18 个方块；`chests/end_city_treasure` 追加静视之瓶 6% 池（94 权重空 + 6 权重瓶）。
 - 服务端：`patches/server.patch` 同步覆盖内容与 hook；`SailsPatcher` 支持对 Mojang server bundler 的内嵌 `META-INF/versions/<mc>/server-<mc>.jar` 打补丁并改写 `versions.list` 的 SHA-256。
@@ -155,7 +156,7 @@
 2. **星陨遗迹**：结构 JSON / template pool / biome tag / NBT 模板 / `sails:chests/starfall_ruins` 战利品表全部未做；回响之眼标签目前只有 `minecraft:end_city`。
 3. **自然生成**：回响灵与虚晶蛙已随 `sails:echo_portal_ruin` 浮岛生成；虚晶矿石、虚晶簇仍没有 worldgen 配置，只能靠创造栏 / 指令获取。
 4. **设计中的其他未做**：星陨遗迹自带回响灵、遗迹箱子掉落（虚晶碎片 3–8、紫颂果、回响之眼 35%、静视之瓶 15% 均尚未落地）。
-5. v0.5 资源、回响传送门遗迹与回响灵修复已于 2026-12-25 提交至 `26.4.1-sails.5`（不升版本号），`CHANGELOG.md` 已同步条目。
+5. v0.5 资源、回响传送门遗迹、回响灵修复与自然生态实体重复修复已于 2026-12-25 提交至 `26.4.1-sails.5`（不升版本号），`CHANGELOG.md` 已同步条目。
 6. 数值细节（末影螨刷新概率、虚晶蛙掉落延迟/冷却、虚晶矛倍率、浮岛生态密度）已在代码中给出初值，待游戏内实测调平衡。
 
 ## 9. 美术参照（原版对应物）

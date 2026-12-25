@@ -124,6 +124,35 @@ All notable changes to Minecraft Sails Edition are documented in this file.
     the chunk unloaded and returning restored 5 frogs + 10 wisps, and a second
     unload/reload did not stack extra entities.
 
+### Fixed — 2026-12-25（浮岛生态实体重载重复累积）
+
+- **Echo Portal Ruin ecology no longer duplicates on chunk reload.** In
+  26.4.1, End entities live in the separate `entities/` region storage and are
+  deserialized asynchronously after a chunk starts ticking, so the old
+  `startTickingChunk` + one-tick-delay + per-chunk count could see zero alive
+  entities before loading finished and spawn a full extra layout; counting a
+  single chunk also drifted whenever frogs/wisps wandered into neighbours. The
+  New World test island accumulated 12 frogs + 30 wisps (three complete copies;
+  the 30 wisps shared 10 `HomePos` slots, three per slot) instead of the layout
+  target of 4 + 10.
+  - `EchoPortalRuinPiece` now queues pending ruins from
+    `ServerLevel.startTickingChunk` (deduped by island seed/centre/top) and a
+    new `ServerLevel.tick(BooleanSupplier)` before-return hook →
+    `EchoPortalRuinPiece.onLevelTick` polls each server tick.
+  - A pending ruin waits until every chunk in its bounding box is loaded and
+    `level.areEntitiesLoaded(chunkPos.pack())` is true for each (polling up to
+    200 ticks), then scans the whole island AABB, claims current frogs/wisps by
+    nearest layout slot, and spawns only unclaimed missing slots. Only entities
+    are replenished; pools and trees are untouched and unloaded islands do no
+    work. Added `EchoPortalRuinPiece$PendingEcology` to both patch class-add
+    lists (38 classes total) and the `ServerLevel.tick` hook to both patches.
+  - Live verification on `sails-26.4` (New World island `(299768, 301272)`):
+    killed all frogs/wisps, unloaded and returned → 4 frogs + 10 wisps; two
+    further unload/reload cycles stayed at 4 + 10; killing one frog left 3 + 10
+    and the next reload replenished exactly 1 frog (4 + 10); persisted entity
+    NBT in `entities/r.585.588.mca` confirmed 4 frogs + 10 wisps.
+  - Restored the main `World` save afterwards and kept the game running.
+
 ### Fixed — 2026-12-25（回响灵不再因坠地伤害死亡）
 
 - `EchoWisp` now overrides `causeFallDamage(...)` to return `false` and calls

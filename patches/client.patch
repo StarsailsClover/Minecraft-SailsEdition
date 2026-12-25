@@ -39,6 +39,7 @@ class-add	content/classes/dev/sails/content/EchoPortalRuinPiece$Placement.class	
 class-add	content/classes/dev/sails/content/EchoPortalRuinPiece$Pool.class	dev/sails/content/EchoPortalRuinPiece$Pool.class
 class-add	content/classes/dev/sails/content/EchoPortalRuinPiece$TreeInstance.class	dev/sails/content/EchoPortalRuinPiece$TreeInstance.class
 class-add	content/classes/dev/sails/content/EchoPortalRuinPiece$WispSpawn.class	dev/sails/content/EchoPortalRuinPiece$WispSpawn.class
+class-add	content/classes/dev/sails/content/EchoPortalRuinPiece$PendingEcology.class	dev/sails/content/EchoPortalRuinPiece$PendingEcology.class
 class-add	content/classes/dev/sails/content/EchoPortalRuinStructure.class	dev/sails/content/EchoPortalRuinStructure.class
 # --- Sails classes (must precede hooks that reference them) ---
 # --- Sails classes (must precede hooks that reference them) ---
@@ -97,6 +98,7 @@ call-redirect	net/minecraft/world/entity/animal/frog/ShootTongue	checkExtraStart
 hook-inject	net/minecraft/server/level/ServerPlayer	tick	()V	entry	dev/sails/content/SailsEndermiteSpawn	tick	(Lnet/minecraft/server/level/ServerPlayer;)V
 hook-inject	net/minecraft/world/level/block/Block	playerDestroy	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/item/ItemStack;)V	entry	dev/sails/content/SailsEndermiteSpawn	onChorusBroken	(Lnet/minecraft/world/level/block/Block;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/item/ItemStack;)V
 hook-inject	net/minecraft/server/level/ServerLevel	startTickingChunk	(Lnet/minecraft/world/level/chunk/LevelChunk;)V	entry	dev/sails/content/EchoPortalRuinPiece	onChunkStartTicking	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/LevelChunk;)V
+hook-inject	net/minecraft/server/level/ServerLevel	tick	(Ljava/util/function/BooleanSupplier;)V	before-return	dev/sails/content/EchoPortalRuinPiece	onLevelTick	(Lnet/minecraft/server/level/ServerLevel;Ljava/util/function/BooleanSupplier;)V
 
 # Resources (assets + data).
 

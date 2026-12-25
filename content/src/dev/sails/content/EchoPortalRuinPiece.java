@@ -40,10 +40,12 @@ import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 
 /**
  * 末地浮岛 + 小生态的生成片段。
@@ -149,10 +151,33 @@ public class EchoPortalRuinPiece extends StructurePiece {
         return layout;
     }
 
+    /** 等待末地岛全部区块的实体从异步存储加载完成的最长 tick 数。 */
+    private static final int ECOLOGY_WAIT_TICKS = 200;
+    /** 待执行的生态补全检查（按 ServerLevel 分组，仅在服务端主线程访问）。 */
+    private static final Map<ServerLevel, List<PendingEcology>> PENDING_ECOLOGY = new WeakHashMap<>();
+
+    private static final class PendingEcology {
+        final EchoPortalRuinPiece piece;
+        final int deadlineTick;
+
+        PendingEcology(EchoPortalRuinPiece piece, int deadlineTick) {
+            this.piece = piece;
+            this.deadlineTick = deadlineTick;
+        }
+    }
+
+    private boolean sameIsland(EchoPortalRuinPiece other) {
+        return this.layoutSeed == other.layoutSeed
+                && this.centerX == other.centerX
+                && this.topY == other.topY
+                && this.centerZ == other.centerZ;
+    }
+
     /**
-     * 区块重新进入实体 ticking 时的生态补全 hook：岛上的虚晶蛙/回响灵被玩家刷掉，
-     * 或因水坑被填而消失后，区块重新加载时按原布局补足缺失的个体；
-     * 区块未加载期间不会进行任何扫描或生成。
+     * 区块进入 ticking 时登记生态补全检查。
+     * 26.4.1 的实体改为独立 entities 区域文件并异步加载，{@code startTickingChunk} 触发时
+     * 实体往往还没进入 ServerLevel；不能立刻扫描后按“缺失”补生成，否则每次加载都会多刷一整批。
+     * 这里改为由 {@link #onLevelTick} 等到整座岛覆盖区块的实体全部加载完成后再按全岛总数对账。
      */
     public static void onChunkStartTicking(ServerLevel level, LevelChunk chunk) {
         if (level.dimension() != net.minecraft.world.level.Level.END) {
@@ -167,112 +192,155 @@ public class EchoPortalRuinPiece extends StructurePiece {
         }
         for (StructurePiece piece : start.getPieces()) {
             if (piece instanceof EchoPortalRuinPiece ruin) {
-                // 延迟到下一 tick 再扫描：区块刚进入 ticking 时，存档里的实体尚未全部挂回 ServerLevel，
-                // 立刻扫描会把已有实体误判为缺失并重复生成。
-                level.getServer().execute(() -> {
-                    if (level.getChunkSource().getChunkNow(chunkPos.x(), chunkPos.z()) != null) {
-                        ruin.ensureEcology(level, chunkPos);
-                    }
-                });
+                queueEcology(level, ruin);
                 return;
             }
         }
     }
 
-    private void ensureEcology(ServerLevel level, ChunkPos chunkPos) {
+    private static void queueEcology(ServerLevel level, EchoPortalRuinPiece piece) {
+        List<PendingEcology> pending = PENDING_ECOLOGY.computeIfAbsent(level, ignored -> new ArrayList<>());
+        for (PendingEcology existing : pending) {
+            if (existing.piece.sameIsland(piece)) {
+                return;
+            }
+        }
+        pending.add(new PendingEcology(piece, level.getServer().getTickCount() + ECOLOGY_WAIT_TICKS));
+    }
+
+    /** ServerLevel.tick 末尾逐 tick 推进待处理的生态补全检查。 */
+    public static void onLevelTick(ServerLevel level, java.util.function.BooleanSupplier tickAll) {
+        List<PendingEcology> pending = PENDING_ECOLOGY.get(level);
+        if (pending == null || pending.isEmpty()) {
+            return;
+        }
+        int tick = level.getServer().getTickCount();
+        Iterator<PendingEcology> iterator = pending.iterator();
+        while (iterator.hasNext()) {
+            PendingEcology entry = iterator.next();
+            EchoPortalRuinPiece ruin = entry.piece;
+            if (ruin.ecologyChunksLoaded(level)) {
+                ruin.ensureEcology(level);
+                iterator.remove();
+            } else if (tick >= entry.deadlineTick) {
+                iterator.remove();
+            }
+        }
+        if (pending.isEmpty()) {
+            PENDING_ECOLOGY.remove(level);
+        }
+    }
+
+    /** 结构包围盒覆盖的所有区块都存在且实体已从异步存储加载完成。 */
+    private boolean ecologyChunksLoaded(ServerLevel level) {
+        for (ChunkPos chunkPos : this.getBoundingBox().intersectingChunks().toList()) {
+            if (level.getChunkSource().getChunkNow(chunkPos.x(), chunkPos.z()) == null
+                    || !level.areEntitiesLoaded(chunkPos.pack())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * 按整座岛的实体总数对账，只补缺失的虚晶蛙/回响灵；不按单个区块分别结算，
+     * 避免实体游走到相邻区块后被重复补生成。
+     */
+    private void ensureEcology(ServerLevel level) {
         Layout layout = layout();
         if (layout.blocks.isEmpty()) {
             return;
         }
-        int minX = chunkPos.getMinBlockX();
-        int minZ = chunkPos.getMinBlockZ();
-        AABB chunkBox = new AABB(minX, level.getMinY(), minZ,
-                minX + 16.0D, level.getMaxY() + 1.0D, minZ + 16.0D);
+        BoundingBox box = this.getBoundingBox();
+        AABB islandBox = new AABB(
+                box.minX(), level.getMinY(), box.minZ(),
+                box.maxX() + 1.0D, level.getMaxY() + 1.0D, box.maxZ() + 1.0D);
         List<VoidcrystalFrog> frogs = new ArrayList<>();
-        for (VoidcrystalFrog frog : level.getEntitiesOfClass(VoidcrystalFrog.class, chunkBox)) {
-            if (frog.isAlive() && isInChunk(frog, chunkPos)) {
+        for (VoidcrystalFrog frog : level.getEntitiesOfClass(VoidcrystalFrog.class, islandBox)) {
+            if (frog.isAlive()) {
                 frogs.add(frog);
             }
         }
         List<EchoWisp> wisps = new ArrayList<>();
-        for (EchoWisp wisp : level.getEntitiesOfClass(EchoWisp.class, chunkBox)) {
-            if (wisp.isAlive() && isInChunk(wisp, chunkPos)) {
+        for (EchoWisp wisp : level.getEntitiesOfClass(EchoWisp.class, islandBox)) {
+            if (wisp.isAlive()) {
                 wisps.add(wisp);
             }
         }
-        RandomSource random = RandomSource.create(this.layoutSeed ^ chunkPos.pack() ^ 0x5A17EC01L);
+        RandomSource random = RandomSource.create(this.layoutSeed ^ 0x5A17EC01L);
 
-        int frogSlots = 0;
-        for (BlockPos feet : layout.frogs) {
-            if (isInChunk(feet.getX(), feet.getZ(), chunkPos)) {
-                frogSlots++;
+        int frogMissing = layout.frogs.size() - frogs.size();
+        if (frogMissing > 0) {
+            boolean[] claimed = new boolean[layout.frogs.size()];
+            for (VoidcrystalFrog frog : frogs) {
+                int best = -1;
+                double bestDist = 9.0D;
+                for (int i = 0; i < layout.frogs.size(); i++) {
+                    if (claimed[i]) {
+                        continue;
+                    }
+                    BlockPos feet = layout.frogs.get(i);
+                    double dx = frog.getX() - (feet.getX() + 0.5D);
+                    double dz = frog.getZ() - (feet.getZ() + 0.5D);
+                    if (Math.abs(frog.getY() - feet.getY()) > 4.0D) {
+                        continue;
+                    }
+                    double dist = dx * dx + dz * dz;
+                    if (dist <= bestDist) {
+                        best = i;
+                        bestDist = dist;
+                    }
+                }
+                if (best >= 0) {
+                    claimed[best] = true;
+                }
             }
-        }
-        int frogDeficit = frogSlots - frogs.size();
-        if (frogDeficit > 0) {
-            for (BlockPos feet : layout.frogs) {
-                if (frogDeficit <= 0) {
-                    break;
+            for (int i = 0; i < layout.frogs.size() && frogMissing > 0; i++) {
+                if (!claimed[i]) {
+                    spawnFrog(level, layout.frogs.get(i), random);
+                    frogMissing--;
                 }
-                if (!isInChunk(feet.getX(), feet.getZ(), chunkPos) || hasNearbyFrog(frogs, feet)) {
-                    continue;
-                }
-                spawnFrog(level, feet, random);
-                frogDeficit--;
             }
         }
 
-        int wispSlots = 0;
-        for (WispSpawn spawn : layout.wisps) {
-            if (isInChunk((int) Math.floor(spawn.x), (int) Math.floor(spawn.z), chunkPos)) {
-                wispSlots++;
+        int wispMissing = layout.wisps.size() - wisps.size();
+        if (wispMissing > 0) {
+            boolean[] claimed = new boolean[layout.wisps.size()];
+            for (EchoWisp wisp : wisps) {
+                int best = -1;
+                double bestDist = 6.25D;
+                for (int i = 0; i < layout.wisps.size(); i++) {
+                    if (claimed[i]) {
+                        continue;
+                    }
+                    WispSpawn spawn = layout.wisps.get(i);
+                    double dx = wisp.getX() - spawn.x;
+                    double dz = wisp.getZ() - spawn.z;
+                    if (Math.abs(wisp.getY() - spawn.y) > 5.0D) {
+                        continue;
+                    }
+                    double dist = dx * dx + dz * dz;
+                    if (dist <= bestDist) {
+                        best = i;
+                        bestDist = dist;
+                    }
+                }
+                if (best >= 0) {
+                    claimed[best] = true;
+                }
+            }
+            for (int i = 0; i < layout.wisps.size() && wispMissing > 0; i++) {
+                if (!claimed[i]) {
+                    spawnWisp(level, layout.wisps.get(i), random);
+                    wispMissing--;
+                }
             }
         }
-        int wispDeficit = wispSlots - wisps.size();
-        if (wispDeficit > 0) {
-            for (WispSpawn spawn : layout.wisps) {
-                if (wispDeficit <= 0) {
-                    break;
-                }
-                if (!isInChunk((int) Math.floor(spawn.x), (int) Math.floor(spawn.z), chunkPos)
-                        || hasNearbyWisp(wisps, spawn)) {
-                    continue;
-                }
-                spawnWisp(level, spawn, random);
-                wispDeficit--;
-            }
-        }
-    }
-
-    private static boolean isInChunk(Entity entity, ChunkPos chunkPos) {
-        return isInChunk(entity.getBlockX(), entity.getBlockZ(), chunkPos);
     }
 
     private static boolean isInChunk(int x, int z, ChunkPos chunkPos) {
         return SectionPos.blockToSectionCoord(x) == chunkPos.x()
                 && SectionPos.blockToSectionCoord(z) == chunkPos.z();
-    }
-
-    private static boolean hasNearbyFrog(List<VoidcrystalFrog> frogs, BlockPos feet) {
-        for (VoidcrystalFrog frog : frogs) {
-            double dx = frog.getX() - (feet.getX() + 0.5D);
-            double dz = frog.getZ() - (feet.getZ() + 0.5D);
-            if (dx * dx + dz * dz <= 9.0D && Math.abs(frog.getY() - feet.getY()) <= 4.0D) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean hasNearbyWisp(List<EchoWisp> wisps, WispSpawn spawn) {
-        for (EchoWisp wisp : wisps) {
-            double dx = wisp.getX() - spawn.x;
-            double dz = wisp.getZ() - spawn.z;
-            if (dx * dx + dz * dz <= 6.25D && Math.abs(wisp.getY() - spawn.y) <= 5.0D) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private static void spawnEntities(WorldGenLevel level, Layout layout, ChunkPos chunkPos, RandomSource random) {
