@@ -1,0 +1,15 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 20832401,
+    "separation": 12,
+    "spacing": 32,
+    "spread_type": "triangular"
+  },
+  "structures": [
+    {
+      "structure": "sails:echo_portal_ruin",
+      "weight": 1
+    }
+  ]
+}

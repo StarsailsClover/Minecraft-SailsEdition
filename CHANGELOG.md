@@ -58,6 +58,52 @@ All notable changes to Minecraft Sails Edition are documented in this file.
     100 max health reduced to 5.0 by a single hit). Starfall ruins structure
     and worldgen are still pending the in-game structure files.
 
+### Added — 2026-12-25（回响传送门遗迹：随机末地浮岛与小生态）
+
+- **Echo Portal Ruin floating-island ecosystem** (`sails:echo_portal_ruin`,
+  still on `26.4.1-sails.5`): a custom `Structure` (not Jigsaw) generating a
+  random End outer-island floating lens of end stone (radius 11–15, up to 12
+  narrowing layers) in `end_highlands` / `end_midlands` / `end_barrens` /
+  `small_end_islands`. Structure set `sails:echo_portal_ruins` uses
+  `random_spread` spacing 32 / separation 12 / salt 20832401 / triangular.
+  - Placement scans the highest `WORLD_SURFACE_WG` terrain across the island
+    footprint (plus 3-block margin) and sets `topY = max(highestTerrain + 36,
+    80 + random(0..8))`, leaving ~25 blocks of clearance so the floating island
+    does not merge with natural End terrain or vanilla chorus trees. The centre
+    radius 4.5 (`RUIN_CLEAR_RADIUS`) is reserved as empty ground for the future
+    ruin body.
+  - Pools: `clamp(round(area / 50), 1, 5)` pools, each 4–7 blocks and one block
+    deep (end stone directly below the water); one `voidcrystal_frog` spawns on
+    a dry, unoccupied shore cell per pool.
+  - Chorus trees: `clamp(round(area / 50), 1, 5)` complete algorithm-generated
+    chorus trees with at least one age-5 `chorus_flower`, full six-way plant
+    connections, bases at `topY + 1` resting on the island surface, at least 4
+    blocks apart and non-adjacent.
+  - Echo wisps: `clamp(round(area / 30), 2, 10)` wisps placed in a 3.2–7.2
+    block ring around the reserved centre at `topY + 3..5`, avoiding tree
+    blocks.
+  - Entities are created once per structure chunk during first-time chunk
+    generation (vanilla structure semantics); reloading an already generated
+    chunk does not respawn cleared entities or refill filled pools.
+  - New resources: `data/sails/worldgen/structure/echo_portal_ruin.json`,
+    `data/sails/worldgen/structure_set/echo_portal_ruins.json`,
+    `data/sails/tags/worldgen/biome/has_structure/echo_portal_ruin.json`;
+    `SailsContent` registers the structure and piece types.
+  - Live verification on `sails-26.4` (Despotes): fresh outer-End chunks
+    generated a `topY=93`, `radius=11` island with 5 pools (7/4/5/4/5 blocks,
+    all one deep over end stone), 5 chorus trees (one flower each, bases on
+    end stone, no vanilla terrain/trees inside the island volume), 10 echo
+    wisps at 8/8 health and 5 voidcrystal frogs at 10 health.
+
+### Fixed — 2026-12-25（回响灵不再因坠地伤害死亡）
+
+- `EchoWisp` now overrides `causeFallDamage(...)` to return `false` and calls
+  `resetFallDistance()` at the end of `aiStep()`. Even with `setNoGravity(true)`,
+  downward drift still accumulated `fallDistance`; touching a block (including
+  after a startle teleport to ground) could deal the whole accumulated fall
+  damage at once and kill an 8-health wisp outright. This was a bug, not an
+  intentional self-death mechanic.
+
 ### Added — 2026-12-24 (v0.5g-split + Echo Wisp animation v0.6)
 
 - **Split voidcrystal ore / cluster (art v0.5g-split)**:

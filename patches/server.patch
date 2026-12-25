@@ -21,6 +21,13 @@ class-add	content/classes/dev/sails/content/SailsStairBlock.class	dev/sails/cont
 class-add	content/classes/dev/sails/content/VoidcrystalFrog.class	dev/sails/content/VoidcrystalFrog.class
 class-add	content/classes/dev/sails/content/VoidcrystalPreset.class	dev/sails/content/VoidcrystalPreset.class
 class-add	content/classes/dev/sails/content/VoidcrystalSpyglassItem.class	dev/sails/content/VoidcrystalSpyglassItem.class
+class-add	content/classes/dev/sails/content/EchoPortalRuinPiece.class	dev/sails/content/EchoPortalRuinPiece.class
+class-add	content/classes/dev/sails/content/EchoPortalRuinPiece$Layout.class	dev/sails/content/EchoPortalRuinPiece$Layout.class
+class-add	content/classes/dev/sails/content/EchoPortalRuinPiece$Placement.class	dev/sails/content/EchoPortalRuinPiece$Placement.class
+class-add	content/classes/dev/sails/content/EchoPortalRuinPiece$Pool.class	dev/sails/content/EchoPortalRuinPiece$Pool.class
+class-add	content/classes/dev/sails/content/EchoPortalRuinPiece$TreeInstance.class	dev/sails/content/EchoPortalRuinPiece$TreeInstance.class
+class-add	content/classes/dev/sails/content/EchoPortalRuinPiece$WispSpawn.class	dev/sails/content/EchoPortalRuinPiece$WispSpawn.class
+class-add	content/classes/dev/sails/content/EchoPortalRuinStructure.class	dev/sails/content/EchoPortalRuinStructure.class
 # --- Sails server classes (must precede hooks that reference them) ---
 # --- Sails server classes (must precede hooks that reference them) ---
 # --- Sails server classes (must precede hooks that reference them) ---
@@ -108,3 +115,6 @@ resource-copy	resources/data/sails/tags/block/blink_blacklist.json	data/sails/ta
 resource-copy	resources/data/sails/tags/block/voidcrystal_blocks.json	data/sails/tags/block/voidcrystal_blocks.json
 resource-copy	resources/data/sails/tags/item/voidcrystal_tool_materials.json	data/sails/tags/item/voidcrystal_tool_materials.json
 resource-copy	resources/data/sails/tags/worldgen/structure/eye_of_echo_locatable.json	data/sails/tags/worldgen/structure/eye_of_echo_locatable.json
+resource-copy	resources/data/sails/worldgen/structure/echo_portal_ruin.json	data/sails/worldgen/structure/echo_portal_ruin.json
+resource-copy	resources/data/sails/worldgen/structure_set/echo_portal_ruins.json	data/sails/worldgen/structure_set/echo_portal_ruins.json
+resource-copy	resources/data/sails/tags/worldgen/biome/has_structure/echo_portal_ruin.json	data/sails/tags/worldgen/biome/has_structure/echo_portal_ruin.json

@@ -30,6 +30,8 @@ import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 
@@ -89,6 +91,9 @@ public final class SailsContent {
     public static Holder<MobEffect> STILL_GAZE_HOLDER;
     public static Potion BLINK_POTION;
     public static Potion LONG_BLINK_POTION;
+
+    public static StructureType<EchoPortalRuinStructure> ECHO_PORTAL_RUIN_STRUCTURE_TYPE;
+    public static StructurePieceType ECHO_PORTAL_RUIN_PIECE_TYPE;
 
     private static final ToolMaterial VOIDCRYSTAL_TOOL_MATERIAL = new ToolMaterial(
             BlockTags.INCORRECT_FOR_DIAMOND_TOOL,
@@ -351,6 +356,11 @@ public final class SailsContent {
                 EntityType.Builder.<VoidcrystalFrog>of(VoidcrystalFrog::new, MobCategory.CREATURE)
                         .sized(0.5F, 0.5F)
                         .clientTrackingRange(10));
+        ECHO_PORTAL_RUIN_STRUCTURE_TYPE = Registry.register(BuiltInRegistries.STRUCTURE_TYPE,
+                id("echo_portal_ruin"), EchoPortalRuinStructure.TYPE);
+        ECHO_PORTAL_RUIN_PIECE_TYPE = Registry.register(BuiltInRegistries.STRUCTURE_PIECE,
+                id("echo_portal_ruin"),
+                (StructurePieceType.ContextlessType) EchoPortalRuinPiece::new);
         ResourceKey<Item> spawnEggKey = itemKey("echo_wisp_spawn_egg");
         ECHO_WISP_SPAWN_EGG = Registry.register(BuiltInRegistries.ITEM, spawnEggKey,
                 new SpawnEggItem(new Item.Properties()

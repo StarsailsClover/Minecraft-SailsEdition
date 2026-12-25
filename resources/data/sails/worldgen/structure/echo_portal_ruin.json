@@ -1,0 +1,7 @@
+{
+  "type": "sails:echo_portal_ruin",
+  "biomes": "#sails:has_structure/echo_portal_ruin",
+  "spawn_overrides": {},
+  "step": "surface_structures",
+  "terrain_adaptation": "none"
+}

@@ -107,6 +107,9 @@ public class EchoWisp extends PathfinderMob {
             }
         }
         super.aiStep();
+        // No-gravity fliers never land, but Entity.move still accumulates fallDistance
+        // while drifting downward; clear it each tick so touching a block cannot hurt.
+        this.resetFallDistance();
     }
 
     /** NoAI wisps hover still and keep the idle loop ticking. */
@@ -281,6 +284,11 @@ public class EchoWisp extends PathfinderMob {
         BlockState belowState = level.getBlockState(below);
         return !belowState.getCollisionShape(level, below).isEmpty()
                 && belowState.getFluidState().isEmpty();
+    }
+
+    @Override
+    public boolean causeFallDamage(double fallDistance, float multiplier, DamageSource source) {
+        return false;
     }
 
     @Override
