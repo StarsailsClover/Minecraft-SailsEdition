@@ -244,6 +244,7 @@ resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_bricks.json	dat
 resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_cluster.json	data/sails/loot_table/blocks/voidcrystal_cluster.json
 resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_froglight.json	data/sails/loot_table/blocks/voidcrystal_froglight.json
 resource-copy	resources/data/sails/loot_table/blocks/voidcrystal_ore.json	data/sails/loot_table/blocks/voidcrystal_ore.json
+resource-copy	resources/data/sails/loot_table/chests/echo_portal_ruin.json	data/sails/loot_table/chests/echo_portal_ruin.json
 resource-copy	resources/data/sails/loot_table/entities/echo_wisp.json	data/sails/loot_table/entities/echo_wisp.json
 resource-copy	resources/data/sails/recipe/brewing/lingering_potion_blink_from_dragon_breath.json	data/sails/recipe/brewing/lingering_potion_blink_from_dragon_breath.json
 resource-copy	resources/data/sails/recipe/brewing/lingering_potion_long_blink_from_dragon_breath.json	data/sails/recipe/brewing/lingering_potion_long_blink_from_dragon_breath.json

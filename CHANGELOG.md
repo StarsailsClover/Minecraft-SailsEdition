@@ -124,6 +124,62 @@ All notable changes to Minecraft Sails Edition are documented in this file.
     the chunk unloaded and returning restored 5 frogs + 10 wisps, and a second
     unload/reload did not stack extra entities.
 
+### Added — 2026-12-25（回响传送门遗迹本体）
+
+- **Echo Portal Ruin body** (still on `26.4.1-sails.5`, no version bump):
+  the floating-island structure now builds its central ruin on the 9×9
+  cut-corner platform at the island core, with the island clearance raised
+  from `RUIN_CLEAR_RADIUS = 4.5` to `6.0` so pools (min radius 7.0), chorus
+  trees (base 7.2, `treeFits` clearance 7.0) and echo wisp clusters (anchors
+  7.2–8.6, min radius 6.6) stay outside the ruin.
+  - **Broken portal frame**: three deterministic 7×10 local matrices
+    (`残拱` / `缺角方门` / `高瘦破门`) rotated to one of four directions.
+    Frame palette uses `sails:echo_bricks`, `sails:voidcrystal_bricks`,
+    `sails:voidcrystal_block` and `minecraft:obsidian`, with
+    `sails:chiseled_voidcrystal_bricks` and `echo_brick_slab` /
+    `voidcrystal_brick_slab` broken edges. No portal block is placed.
+  - **Platform**: 77 top cells of `end_stone_bricks` (44), purpur border and
+    inlay (`purpur_block` 12, `purpur_pillar` 5, `purpur_slab` 1,
+    `purpur_stairs` 1), a 3-wide `end_stone_brick_stairs` front entry,
+    chipped border slabs, and `chiseled_voidcrystal_bricks` /
+    `voidcrystal_bricks` / `voidcrystal_block` inlays. Platform top sits at
+    `floorY` (highest local island surface under the platform; lower columns
+    are foundation-filled with end stone bricks), walkable `baseY = floorY + 1`.
+  - **Platform fittings**: back `end_stone_brick_wall` / `echo_brick_wall` /
+    `voidcrystal_brick_wall` low wall with a central gap, three connected
+    `iron_bars` along one edge, low wall posts behind the frame pillars, and
+    scattered `echo_brick_slab` / `voidcrystal_brick_slab` /
+    `echo_brick_stairs` / `voidcrystal_brick_stairs` rubble. Block states
+    for stairs/walls/bars are constructed with rotation-aware properties
+    before placement.
+  - **Guaranteed chest**: one `minecraft:chest` at local `(2, baseY, 2)`,
+    facing north before rotation; `postProcess` retrieves the worldgen chest
+    block entity and writes `LootTable = sails:chests/echo_portal_ruin` plus
+    a deterministic seed. New loot table
+    `resources/data/sails/loot_table/chests/echo_portal_ruin.json`
+    (2–3 rolls from void shard / voidcrystal / obsidian / chorus fruit /
+    ender pearl / roasted chorus fruit; rare pool: refined voidcrystal,
+    vial of still gaze, eye of echo, or empty).
+  - **Ground apron**: outer ring outside the 9×9 footprint within radius
+    6.8; 50% ore-ground variant (4–6 `voidcrystal_ore[preset=p0..p4]` capped
+    by a same-preset `voidcrystal_cluster`) or end-stone variant (1–2 such
+    outcrops), plus 3–6 scattered brick/purpur/echo/voidcrystal slabs;
+    water cells, island gaps and chorus-tree columns are skipped.
+  - **Patch set**: `patches/client.patch` / `patches/server.patch` add the
+    chest loot table `resource-copy` (client 176 resource-copy ops; 38
+    class-add entries unchanged); no new Java classes.
+  - **Live verification (Despotes, New World site centre `(498776, 499272)`,
+    `floorY=65`, `baseY=66`)**: parsed the flushed region chunk — 77/77
+    platform cells present, `残拱` variant rotated 180° (`obsidian` 5,
+    `echo_bricks` 10, `voidcrystal_bricks` 9, `voidcrystal_block` 2,
+    `chiseled_voidcrystal_bricks` 4), exactly one chest block entity at
+    `(498774, 66, 499270)` with `LootTable = sails:chests/echo_portal_ruin`,
+    4 ore + 4 same-preset clusters (0 mismatches), water stays ≥7.0 from the
+    centre, and 5 frogs + 10 echo wisps persisted. `/loot give @s loot
+    sails:chests/echo_portal_ruin` gave 3 items in-game, confirming the loot
+    table loads. A second natural site verified the `缺角方门` variant, the
+    end-stone `oreGround=false` apron (1 ore+cluster) and one chest.
+
 ### Fixed — 2026-12-25（浮岛生态实体重载重复累积）
 
 - **Echo Portal Ruin ecology no longer duplicates on chunk reload.** In

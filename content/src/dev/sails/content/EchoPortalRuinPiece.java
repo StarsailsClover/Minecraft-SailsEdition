@@ -4,8 +4,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.util.RandomSource;
@@ -14,9 +16,20 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.ChorusFlowerBlock;
+import net.minecraft.world.level.block.CrossCollisionBlock;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.WallBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.block.state.properties.WallSide;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
@@ -34,6 +47,7 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 import net.minecraft.world.level.levelgen.synth.BlendedNoise;
 import net.minecraft.world.level.levelgen.synth.Noise;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
+import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.AABB;
 
 import java.lang.reflect.Proxy;
@@ -67,6 +81,56 @@ public class EchoPortalRuinPiece extends StructurePiece {
     /** 回响灵密度：每 30 格² 一只，至少 2 只、至多 10 只。 */
     private static final double WISP_AREA_PER = 30.0D;
     private static final int MAX_WISPS = 10;
+
+    // ---- 岛心回响传送门遗迹本体 ----
+    private static final ResourceKey<LootTable> ECHO_PORTAL_RUIN_LOOT = ResourceKey.create(
+            Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath("sails", "chests/echo_portal_ruin"));
+    /** 平台水平半径：9×9，四角切去。 */
+    private static final int RUIN_PLATFORM_RADIUS = 4;
+    /** 门框矩阵最高行距平台基座（baseY）的偏移。 */
+    private static final int RUIN_FRAME_TOP = 9;
+    /**
+     * 三种残缺门框矩阵（从顶行 y=+9 到底行 y=0，宽 7 列映射为 x=-3..3，门框平面 z=0）。
+     * O=黑曜石 E=回响砖 B=虚晶砖 V=虚晶块 C=雕纹虚晶砖 S/T=回响/虚晶砖下半砖 .=空缺
+     */
+    private static final String[][] RUIN_FRAME_VARIANTS = {
+            { // 残拱：左柱完整、右柱断在第五层，顶拱只剩左侧与中心拱心石
+                    "OEBVCE.",
+                    "E......",
+                    "B......",
+                    "E......",
+                    "E.....T",
+                    "B.....B",
+                    "E.....E",
+                    "E.....E",
+                    "O.....O",
+                    "OE...BO"
+            },
+            { // 缺角方门：左右柱均到顶，右上角与右半门楣缺失
+                    ".......",
+                    "OEBVC..",
+                    "E.....E",
+                    "B.....E",
+                    "E.....B",
+                    "E.....V",
+                    "B.....E",
+                    "E.....E",
+                    "O.....O",
+                    "OE...BO"
+            },
+            { // 高瘦破门：5 格宽门框，左柱高、右柱断在第六层
+                    ".OEVC..",
+                    ".E.....",
+                    ".B.....",
+                    ".E...T.",
+                    ".E...B.",
+                    ".E...E.",
+                    ".B...E.",
+                    ".E...E.",
+                    ".O...O.",
+                    ".OE.BO."
+            }
+    };
 
     // ---- 原版末地噪声复用参数 ----
     /** 与原版 end/base_3d_noise 相同的 BlendedNoise 参数。 */
@@ -137,6 +201,13 @@ public class EchoPortalRuinPiece extends StructurePiece {
                 continue;
             }
             level.setBlock(new BlockPos(placement.x, placement.y, placement.z), placement.state, 2);
+        }
+        if (layout.chestPos != null && isInChunk(layout.chestPos.getX(), layout.chestPos.getZ(), chunkPos)) {
+            BlockEntity blockEntity = level.getBlockEntity(layout.chestPos);
+            if (blockEntity instanceof ChestBlockEntity chest) {
+                chest.setLootTable(ECHO_PORTAL_RUIN_LOOT);
+                chest.setLootTableSeed(random.nextLong());
+            }
         }
 
         spawnEntities(level, layout, chunkPos, random);
@@ -665,9 +736,10 @@ public class EchoPortalRuinPiece extends StructurePiece {
         Map<Long, IslandColumn> columns = shape.columns;
         int area = columns.size();
         if (area == 0) {
-            return new Layout(List.of(), List.of(), List.of());
+            return new Layout(List.of(), List.of(), List.of(), null);
         }
         List<IslandColumn> landColumns = new ArrayList<>(columns.values());
+        int ruinFloorY = computeRuinFloorY(columns, findCenterColumn(columns));
 
         // 1. 水坑：按面积计算数量，单坑 4~7 格、一格深，同一水坑保持同一水面高度。
         int poolTarget = clamp((int) Math.round(area / POOL_AREA_PER), 1, MAX_POOLS);
@@ -788,36 +860,44 @@ public class EchoPortalRuinPiece extends StructurePiece {
             allTreeCells.putAll(captured);
         }
 
-        // 3. 回响灵：围绕遗迹附近成簇分布，而不是均分角度绕圈。
+        // 3. 回响灵：围绕遗迹外缘成簇分布，避开岛心平台与门框。
         int wispTarget = clamp((int) Math.round(area / WISP_AREA_PER), 2, MAX_WISPS);
+        double minWispRadius = EchoPortalRuinStructure.RUIN_CLEAR_RADIUS + 0.6D;
+        double minWispRadiusSqr = minWispRadius * minWispRadius;
+        double anchorMin = EchoPortalRuinStructure.RUIN_CLEAR_RADIUS + 1.2D;
         int clusterCount = 1 + random.nextInt(2);
         double[] anchorX = new double[clusterCount];
         double[] anchorZ = new double[clusterCount];
         for (int c = 0; c < clusterCount; c++) {
             double angle = random.nextDouble() * Math.PI * 2.0D;
-            double dist = 3.2D + random.nextDouble() * 2.4D;
+            double dist = anchorMin + random.nextDouble() * 1.4D;
             anchorX[c] = Math.cos(angle) * dist;
             anchorZ[c] = Math.sin(angle) * dist;
         }
         List<WispSpawn> wisps = new ArrayList<>();
         for (int i = 0; i < wispTarget; i++) {
             boolean placed = false;
-            for (int tries = 0; tries < 24 && !placed; tries++) {
+            for (int tries = 0; tries < 32 && !placed; tries++) {
                 int cluster = random.nextInt(clusterCount);
                 double angle = random.nextDouble() * Math.PI * 2.0D;
                 double offset = Math.pow(random.nextDouble(), 1.5D) * 3.0D;
                 double dx = anchorX[cluster] + Math.cos(angle) * offset;
                 double dz = anchorZ[cluster] + Math.sin(angle) * offset;
                 double d2 = dx * dx + dz * dz;
-                if (d2 < 2.8D * 2.8D || d2 > shape.maxRadius * shape.maxRadius) {
+                if (d2 < minWispRadiusSqr || d2 > shape.maxRadius * shape.maxRadius) {
                     continue;
                 }
-                IslandColumn column = columns.get(packColumn((int) Math.round(dx), (int) Math.round(dz)));
+                int cellX = (int) Math.round(dx);
+                int cellZ = (int) Math.round(dz);
+                if (waterCells.contains(packColumn(cellX, cellZ))) {
+                    continue;
+                }
+                IslandColumn column = columns.get(packColumn(cellX, cellZ));
                 if (column == null) {
                     continue;
                 }
                 int y = column.surfaceY + 3 + random.nextInt(3);
-                BlockPos pos = new BlockPos(centerX + (int) Math.round(dx), y, centerZ + (int) Math.round(dz));
+                BlockPos pos = new BlockPos(centerX + cellX, y, centerZ + cellZ);
                 for (int bump = 0; bump < 4 && isTreeCellNear(allTreeCells, pos); bump++) {
                     y++;
                     pos = pos.above();
@@ -826,18 +906,25 @@ public class EchoPortalRuinPiece extends StructurePiece {
                 placed = true;
             }
             if (!placed) {
-                IslandColumn column = landColumns.get(random.nextInt(landColumns.size()));
-                int y = column.surfaceY + 3 + random.nextInt(3);
-                BlockPos pos = new BlockPos(centerX + column.dx, y, centerZ + column.dz);
-                for (int bump = 0; bump < 4 && isTreeCellNear(allTreeCells, pos); bump++) {
-                    y++;
-                    pos = pos.above();
+                for (int tries = 0; tries < 64 && !placed; tries++) {
+                    IslandColumn column = landColumns.get(random.nextInt(landColumns.size()));
+                    double d2 = column.dx * (double) column.dx + column.dz * (double) column.dz;
+                    if (d2 < minWispRadiusSqr || waterCells.contains(packColumn(column.dx, column.dz))) {
+                        continue;
+                    }
+                    int y = column.surfaceY + 3 + random.nextInt(3);
+                    BlockPos pos = new BlockPos(centerX + column.dx, y, centerZ + column.dz);
+                    for (int bump = 0; bump < 4 && isTreeCellNear(allTreeCells, pos); bump++) {
+                        y++;
+                        pos = pos.above();
+                    }
+                    wisps.add(new WispSpawn(centerX + column.dx + 0.5D, y, centerZ + column.dz + 0.5D));
+                    placed = true;
                 }
-                wisps.add(new WispSpawn(centerX + column.dx + 0.5D, y, centerZ + column.dz + 0.5D));
             }
         }
 
-        // 4. 汇总方块放置：岛体 + 水坑 + 原版生成捕获的紫颂树。
+        // 4. 汇总方块放置：岛体 + 水坑 + 原版生成捕获的紫颂树 + 岛心回响传送门遗迹。
         List<Placement> placements = new ArrayList<>();
         BlockState endStone = Blocks.END_STONE.defaultBlockState();
         BlockState water = Blocks.WATER.defaultBlockState();
@@ -857,8 +944,363 @@ public class EchoPortalRuinPiece extends StructurePiece {
                 placements.add(new Placement(pos.getX(), pos.getY(), pos.getZ(), entry.getValue()));
             }
         }
+        BlockPos chestPos = appendEchoPortalRuin(placements, RandomSource.create(seed ^ 0x0EC40B01L),
+                columns, waterCells, allTreeCells, centerX, centerZ, ruinFloorY);
 
-        return new Layout(placements, frogs, wisps);
+        return new Layout(placements, frogs, wisps, chestPos);
+    }
+
+    // ------------------------------------------------------------------
+    // 岛心回响传送门遗迹本体
+    // ------------------------------------------------------------------
+
+    private static IslandColumn findCenterColumn(Map<Long, IslandColumn> columns) {
+        IslandColumn center = columns.get(packColumn(0, 0));
+        if (center != null) {
+            return center;
+        }
+        IslandColumn best = null;
+        int bestDist = Integer.MAX_VALUE;
+        for (IslandColumn column : columns.values()) {
+            int dist = column.dx * column.dx + column.dz * column.dz;
+            if (dist < bestDist) {
+                bestDist = dist;
+                best = column;
+            }
+        }
+        return best;
+    }
+
+    /** 平台顶面取 9×9 平台覆盖列中的最高岛面，使平台不切山、低侧用地基补齐。 */
+    private static int computeRuinFloorY(Map<Long, IslandColumn> columns, IslandColumn fallback) {
+        int floorY = Integer.MIN_VALUE;
+        for (int dx = -RUIN_PLATFORM_RADIUS; dx <= RUIN_PLATFORM_RADIUS; dx++) {
+            for (int dz = -RUIN_PLATFORM_RADIUS; dz <= RUIN_PLATFORM_RADIUS; dz++) {
+                if (Math.abs(dx) == RUIN_PLATFORM_RADIUS && Math.abs(dz) == RUIN_PLATFORM_RADIUS) {
+                    continue;
+                }
+                IslandColumn column = columns.get(packColumn(dx, dz));
+                if (column != null) {
+                    floorY = Math.max(floorY, column.surfaceY);
+                }
+            }
+        }
+        return floorY == Integer.MIN_VALUE ? fallback.surfaceY : floorY;
+    }
+
+    /**
+     * 将回响传送门遗迹本体追加到布局末尾（覆盖岛体顶面），返回箱子世界坐标。
+     * 布局在本地坐标中构造（z=0 为门框平面），整体随机旋转 4 个方向之一。
+     */
+    private static BlockPos appendEchoPortalRuin(List<Placement> placements, RandomSource random,
+                                                 Map<Long, IslandColumn> columns, Set<Long> waterCells,
+                                                 Map<Long, BlockState> treeCells, int centerX, int centerZ,
+                                                 int floorY) {
+        if (columns.isEmpty()) {
+            return null;
+        }
+        int baseY = floorY + 1;
+        int variant = random.nextInt(RUIN_FRAME_VARIANTS.length);
+        Rotation[] rotations = Rotation.values();
+        Rotation rotation = rotations[random.nextInt(rotations.length)];
+        boolean oreGround = random.nextBoolean();
+
+        Map<Long, BlockState> local = new LinkedHashMap<>();
+
+        // 1. 9×9 切角平台 + 地基。平台顶面位于 floorY，可站立面为 floorY+1。
+        for (int dx = -RUIN_PLATFORM_RADIUS; dx <= RUIN_PLATFORM_RADIUS; dx++) {
+            for (int dz = -RUIN_PLATFORM_RADIUS; dz <= RUIN_PLATFORM_RADIUS; dz++) {
+                boolean cutCorner = Math.abs(dx) == RUIN_PLATFORM_RADIUS
+                        && Math.abs(dz) == RUIN_PLATFORM_RADIUS;
+                if (cutCorner) {
+                    continue;
+                }
+                IslandColumn column = columns.get(packColumn(dx, dz));
+                if (column == null) {
+                    if (Math.abs(dx) <= 3 && Math.abs(dz) <= 3) {
+                        for (int y = floorY - 2; y < floorY; y++) {
+                            putRuinLocal(local, dx, y, dz, Blocks.END_STONE_BRICKS.defaultBlockState());
+                        }
+                        putRuinLocal(local, dx, floorY, dz, ruinPlatformFloorState(dx, dz));
+                    }
+                    continue;
+                }
+                for (int y = column.surfaceY + 1; y < floorY; y++) {
+                    putRuinLocal(local, dx, y, dz, Blocks.END_STONE_BRICKS.defaultBlockState());
+                }
+                putRuinLocal(local, dx, floorY, dz, ruinPlatformFloorState(dx, dz));
+            }
+        }
+
+        // 2. 残缺门框：回响砖 / 虚晶块 / 虚晶砖 / 雕纹虚晶砖 / 黑曜石。
+        String[] frame = RUIN_FRAME_VARIANTS[variant];
+        for (int row = 0; row < frame.length; row++) {
+            int localY = RUIN_FRAME_TOP - row;
+            String line = frame[row];
+            for (int col = 0; col < line.length(); col++) {
+                BlockState state = ruinFrameState(line.charAt(col));
+                if (state != null) {
+                    putRuinLocal(local, col - 3, baseY + localY, 0, state);
+                }
+            }
+        }
+
+        // 3. 平台附着装饰：末地石砖 / 紫珀墙与铁栏杆、阶梯残件与吊坠残墙。
+        putRuinDecoration(local, columns, -2, baseY, -4,
+                ruinWall(Blocks.END_STONE_BRICK_WALL, true, false, true, false, false));
+        putRuinDecoration(local, columns, -1, baseY, -4,
+                ruinWall(Blocks.END_STONE_BRICK_WALL, true, true, false, false, false));
+        putRuinDecoration(local, columns, 1, baseY, -4,
+                ruinWall(SailsContent.ECHO_BRICK_WALL, true, false, true, false, false));
+        putRuinDecoration(local, columns, 2, baseY, -4,
+                ruinWall(SailsContent.VOIDCRYSTAL_BRICK_WALL, true, true, false, false, false));
+        putRuinDecoration(local, columns, -3, baseY, -1,
+                ruinWall(SailsContent.ECHO_BRICK_WALL, true, false, false, false, false));
+        putRuinDecoration(local, columns, 3, baseY, -1,
+                ruinWall(SailsContent.VOIDCRYSTAL_BRICK_WALL, true, false, false, false, false));
+
+        putRuinDecoration(local, columns, 4, baseY, -1, ruinBars(false, false, true, false));
+        putRuinDecoration(local, columns, 4, baseY, 0, ruinBars(true, false, true, false));
+        putRuinDecoration(local, columns, 4, baseY, 1, ruinBars(true, false, false, false));
+
+        putRuinDecoration(local, columns, -2, baseY, 2, ruinSlab(SailsContent.ECHO_BRICK_SLAB));
+        putRuinDecoration(local, columns, 2, baseY, -2, ruinSlab(SailsContent.VOIDCRYSTAL_BRICK_SLAB));
+        putRuinDecoration(local, columns, -2, baseY, 3,
+                ruinStairs(SailsContent.ECHO_BRICK_STAIRS, Direction.EAST));
+        putRuinDecoration(local, columns, 2, baseY, -3,
+                ruinStairs(SailsContent.VOIDCRYSTAL_BRICK_STAIRS, Direction.WEST));
+
+        // 4. 固定 1 个战利品箱子，位于门框右前方并朝向门洞。
+        BlockPos chestLocal = new BlockPos(2, baseY, 2);
+        putRuinLocal(local, 2, baseY, 2,
+                Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.NORTH));
+        BlockPos rotatedChest = chestLocal.rotate(rotation);
+        BlockPos chestPos = new BlockPos(centerX + rotatedChest.getX(), rotatedChest.getY(),
+                centerZ + rotatedChest.getZ());
+
+        // 5. 按旋转写出本地布局。
+        for (Map.Entry<Long, BlockState> entry : local.entrySet()) {
+            BlockPos localPos = BlockPos.of(entry.getKey());
+            BlockPos rotated = localPos.rotate(rotation);
+            placements.add(new Placement(centerX + rotated.getX(), rotated.getY(), centerZ + rotated.getZ(),
+                    entry.getValue().rotate(rotation)));
+        }
+
+        // 6. 平台外围地面：末地石铺地或带虚晶簇的虚晶矿石。
+        appendRuinGround(placements, random, columns, waterCells, treeCells, centerX, centerZ, rotation, oreGround);
+        return chestPos;
+    }
+
+    private static void putRuinLocal(Map<Long, BlockState> local, int dx, int y, int dz, BlockState state) {
+        local.put(new BlockPos(dx, y, dz).asLong(), state);
+    }
+
+    private static void putRuinDecoration(Map<Long, BlockState> local, Map<Long, IslandColumn> columns,
+                                          int dx, int y, int dz, BlockState state) {
+        boolean inner = Math.abs(dx) <= 3 && Math.abs(dz) <= 3;
+        if (!inner && !columns.containsKey(packColumn(dx, dz))) {
+            return;
+        }
+        putRuinLocal(local, dx, y, dz, state);
+    }
+
+    private static BlockState ruinPlatformFloorState(int dx, int dz) {
+        int adx = Math.abs(dx);
+        int adz = Math.abs(dz);
+        int edge = Math.max(adx, adz);
+        if (edge == RUIN_PLATFORM_RADIUS) {
+            // 正面（+z）三格宽末地石砖入口台阶，其余边缘为紫珀与末地石砖残边。
+            if (dz == RUIN_PLATFORM_RADIUS && adx <= 1) {
+                return Blocks.END_STONE_BRICK_STAIRS.defaultBlockState()
+                        .setValue(StairBlock.FACING, Direction.NORTH);
+            }
+            if (dx == 3 && dz == -RUIN_PLATFORM_RADIUS) {
+                return Blocks.PURPUR_STAIRS.defaultBlockState()
+                        .setValue(StairBlock.FACING, Direction.SOUTH);
+            }
+            if (dx == 4 && dz == -2) {
+                return ruinSlab(Blocks.PURPUR_SLAB);
+            }
+            if (adx == RUIN_PLATFORM_RADIUS && adz == 2) {
+                return ruinSlab(Blocks.END_STONE_BRICK_SLAB);
+            }
+            if (dx == 0 || dz == 0) {
+                return Blocks.PURPUR_PILLAR.defaultBlockState();
+            }
+            return ((adx + adz) & 1) == 0
+                    ? Blocks.PURPUR_BLOCK.defaultBlockState()
+                    : Blocks.END_STONE_BRICKS.defaultBlockState();
+        }
+        if (adx == 3 && dz == 0) {
+            return SailsContent.CHISELED_VOIDCRYSTAL_BRICKS.defaultBlockState();
+        }
+        if (dz == 1 || dz == -1) {
+            if (adx == 2) {
+                return SailsContent.VOIDCRYSTAL_BRICKS.defaultBlockState();
+            }
+            if (dx == 0) {
+                return Blocks.PURPUR_PILLAR.defaultBlockState();
+            }
+            if (adx == 1) {
+                return Blocks.PURPUR_BLOCK.defaultBlockState();
+            }
+        }
+        if (dx == 0 && dz == 2) {
+            return SailsContent.VOIDCRYSTAL_BLOCK.defaultBlockState();
+        }
+        if (dx == 0 && dz == -2) {
+            return SailsContent.CHISELED_VOIDCRYSTAL_BRICKS.defaultBlockState();
+        }
+        if (adx == 2 && adz == 2) {
+            return Blocks.PURPUR_BLOCK.defaultBlockState();
+        }
+        return Blocks.END_STONE_BRICKS.defaultBlockState();
+    }
+
+    private static BlockState ruinFrameState(char c) {
+        return switch (c) {
+            case 'O' -> Blocks.OBSIDIAN.defaultBlockState();
+            case 'E' -> SailsContent.ECHO_BRICKS.defaultBlockState();
+            case 'B' -> SailsContent.VOIDCRYSTAL_BRICKS.defaultBlockState();
+            case 'V' -> SailsContent.VOIDCRYSTAL_BLOCK.defaultBlockState();
+            case 'C' -> SailsContent.CHISELED_VOIDCRYSTAL_BRICKS.defaultBlockState();
+            case 'S' -> ruinSlab(SailsContent.ECHO_BRICK_SLAB);
+            case 'T' -> ruinSlab(SailsContent.VOIDCRYSTAL_BRICK_SLAB);
+            default -> null;
+        };
+    }
+
+    private static BlockState ruinWall(Block wall, boolean up, boolean west, boolean east,
+                                       boolean north, boolean south) {
+        return wall.defaultBlockState()
+                .setValue(WallBlock.UP, up)
+                .setValue(WallBlock.WEST, west ? WallSide.LOW : WallSide.NONE)
+                .setValue(WallBlock.EAST, east ? WallSide.LOW : WallSide.NONE)
+                .setValue(WallBlock.NORTH, north ? WallSide.LOW : WallSide.NONE)
+                .setValue(WallBlock.SOUTH, south ? WallSide.LOW : WallSide.NONE);
+    }
+
+    private static BlockState ruinBars(boolean north, boolean east, boolean south, boolean west) {
+        return Blocks.IRON_BARS.defaultBlockState()
+                .setValue(CrossCollisionBlock.NORTH, north)
+                .setValue(CrossCollisionBlock.EAST, east)
+                .setValue(CrossCollisionBlock.SOUTH, south)
+                .setValue(CrossCollisionBlock.WEST, west);
+    }
+
+    private static BlockState ruinStairs(Block block, Direction facing) {
+        return block.defaultBlockState().setValue(StairBlock.FACING, facing);
+    }
+
+    private static BlockState ruinSlab(Block block) {
+        return block.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.BOTTOM);
+    }
+
+    /**
+     * 平台外圈地面：约一半变体在环带铺一片末地石碎板，另一半变体布置更多带虚晶簇的虚晶矿石；
+     * 两种变体都会在平台外环生成少量虚晶矿石+同 preset 虚晶簇。
+     */
+    private static void appendRuinGround(List<Placement> placements, RandomSource random,
+                                         Map<Long, IslandColumn> columns, Set<Long> waterCells,
+                                         Map<Long, BlockState> treeCells, int centerX, int centerZ,
+                                         Rotation rotation, boolean oreGround) {
+        double minSqr = 25.0D; // 平台边框外的环带起点
+        double maxRadius = EchoPortalRuinStructure.RUIN_CLEAR_RADIUS + 0.8D;
+        double maxSqr = maxRadius * maxRadius;
+        int oreTarget = oreGround ? 4 + random.nextInt(3) : 1 + random.nextInt(2);
+        List<int[]> oreSpots = new ArrayList<>();
+        for (int attempts = 0; attempts < 500 && oreSpots.size() < oreTarget; attempts++) {
+            int ldx = random.nextInt(15) - 7;
+            int ldz = random.nextInt(15) - 7;
+            double r2 = ldx * (double) ldx + ldz * (double) ldz;
+            if (r2 < minSqr || r2 > maxSqr) {
+                continue;
+            }
+            if (Math.abs(ldx) <= RUIN_PLATFORM_RADIUS && Math.abs(ldz) <= RUIN_PLATFORM_RADIUS) {
+                continue;
+            }
+            BlockPos rotated = new BlockPos(ldx, 0, ldz).rotate(rotation);
+            int rdx = rotated.getX();
+            int rdz = rotated.getZ();
+            Long lookup = packColumn(rdx, rdz);
+            IslandColumn column = columns.get(lookup);
+            if (column == null || column.thickness < 2 || waterCells.contains(lookup)) {
+                continue;
+            }
+            int wx = centerX + rdx;
+            int wz = centerZ + rdz;
+            int wy = column.surfaceY;
+            if (treeCells.containsKey(new BlockPos(wx, wy, wz).asLong())
+                    || treeCells.containsKey(new BlockPos(wx, wy + 1, wz).asLong())) {
+                continue;
+            }
+            boolean tooClose = false;
+            for (int[] spot : oreSpots) {
+                int ddx = rdx - spot[0];
+                int ddz = rdz - spot[1];
+                if (ddx * ddx + ddz * ddz < 4) {
+                    tooClose = true;
+                    break;
+                }
+            }
+            if (tooClose) {
+                continue;
+            }
+            oreSpots.add(new int[]{rdx, rdz});
+            VoidcrystalPreset preset = VoidcrystalPreset.values()[random.nextInt(5)];
+            placements.add(new Placement(wx, wy, wz,
+                    SailsContent.VOIDCRYSTAL_ORE.defaultBlockState().setValue(SailsOreBlock.PRESET, preset)));
+            placements.add(new Placement(wx, wy + 1, wz,
+                    SailsContent.VOIDCRYSTAL_CLUSTER.defaultBlockState().setValue(SailsClusterBlock.PRESET, preset)));
+        }
+
+        // 末地石铺地：外环铺散落的末地石砖 / 紫珀 / 回响砖碎板（岛面本身已是末地石）。
+        int debrisTarget = oreGround ? 3 : 6;
+        int debrisPlaced = 0;
+        for (int attempts = 0; attempts < 400 && debrisPlaced < debrisTarget; attempts++) {
+            int ldx = random.nextInt(15) - 7;
+            int ldz = random.nextInt(15) - 7;
+            double r2 = ldx * (double) ldx + ldz * (double) ldz;
+            if (r2 < minSqr || r2 > maxSqr) {
+                continue;
+            }
+            if (Math.abs(ldx) <= RUIN_PLATFORM_RADIUS && Math.abs(ldz) <= RUIN_PLATFORM_RADIUS) {
+                continue;
+            }
+            BlockPos rotated = new BlockPos(ldx, 0, ldz).rotate(rotation);
+            int rdx = rotated.getX();
+            int rdz = rotated.getZ();
+            Long lookup = packColumn(rdx, rdz);
+            IslandColumn column = columns.get(lookup);
+            if (column == null || waterCells.contains(lookup)) {
+                continue;
+            }
+            boolean occupied = false;
+            for (int[] spot : oreSpots) {
+                if (spot[0] == rdx && spot[1] == rdz) {
+                    occupied = true;
+                    break;
+                }
+            }
+            if (occupied) {
+                continue;
+            }
+            int wx = centerX + rdx;
+            int wz = centerZ + rdz;
+            int wy = column.surfaceY;
+            if (treeCells.containsKey(new BlockPos(wx, wy, wz).asLong())
+                    || treeCells.containsKey(new BlockPos(wx, wy + 1, wz).asLong())) {
+                continue;
+            }
+            BlockState chip = switch (random.nextInt(4)) {
+                case 0 -> ruinSlab(Blocks.PURPUR_SLAB);
+                case 1 -> ruinSlab(SailsContent.ECHO_BRICK_SLAB);
+                case 2 -> ruinSlab(SailsContent.VOIDCRYSTAL_BRICK_SLAB);
+                default -> ruinSlab(Blocks.END_STONE_BRICK_SLAB);
+            };
+            placements.add(new Placement(wx, wy + 1, wz, chip));
+            debrisPlaced++;
+        }
     }
 
     private static boolean poolCellAllowed(IslandColumn column, int waterY, Map<Long, IslandColumn> columns,
@@ -1083,7 +1525,7 @@ public class EchoPortalRuinPiece extends StructurePiece {
     private static boolean treeFits(Map<Long, BlockState> captured, Map<Long, IslandColumn> columns,
                                     Map<Long, Integer> waterLevels, Map<Long, BlockState> allTreeCells,
                                     int centerX, int centerZ, IslandColumn base) {
-        double clearRadius = Math.max(0.0D, EchoPortalRuinStructure.RUIN_CLEAR_RADIUS - 2.0D);
+        double clearRadius = EchoPortalRuinStructure.RUIN_CLEAR_RADIUS + 1.0D;
         double clearSqr = clearRadius * clearRadius;
         int bboxLimit = EchoPortalRuinStructure.ISLAND_BBOX_RADIUS - 2;
         for (long key : captured.keySet()) {
@@ -1246,11 +1688,13 @@ public class EchoPortalRuinPiece extends StructurePiece {
         final List<Placement> blocks;
         final List<BlockPos> frogs;
         final List<WispSpawn> wisps;
+        final BlockPos chestPos;
 
-        Layout(List<Placement> blocks, List<BlockPos> frogs, List<WispSpawn> wisps) {
+        Layout(List<Placement> blocks, List<BlockPos> frogs, List<WispSpawn> wisps, BlockPos chestPos) {
             this.blocks = blocks;
             this.frogs = frogs;
             this.wisps = wisps;
+            this.chestPos = chestPos;
         }
     }
 }

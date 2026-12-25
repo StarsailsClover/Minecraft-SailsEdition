@@ -12,8 +12,7 @@ import net.minecraft.world.level.levelgen.structure.StructureType;
 import java.util.Optional;
 
 /**
- * 回响传送门遗迹（阶段性）：先生成随机末地浮岛与岛上的小生态，
- * 遗迹本体后续在浮岛中央的预留空地中生成。
+ * 回响传送门遗迹：在末地虚空生成随机浮岛、小生态与岛心的回响传送门遗迹本体。
  *
  * <p>浮岛选址于天然末地地形为虚空的柱列，避免像旧版一样被抬到天然末地岛上方。
  * 岛体形状由 {@link EchoPortalRuinPiece} 用原版末地噪声场推导。</p>
@@ -23,8 +22,8 @@ public class EchoPortalRuinStructure extends Structure {
             Structure.simpleCodec(EchoPortalRuinStructure::new);
     public static final StructureType<EchoPortalRuinStructure> TYPE = () -> CODEC;
 
-    /** 遗迹预留区半径（格），生态不会侵入中心，供后续放置遗迹本体。 */
-    public static final double RUIN_CLEAR_RADIUS = 4.5D;
+    /** 遗迹本体半径（格）：9×9 平台及周边铺地，生态不会侵入此范围。 */
+    public static final double RUIN_CLEAR_RADIUS = 6.0D;
     /** 岛体最大水平半径（格），用于固定生成片段的包围盒。 */
     public static final int ISLAND_BBOX_RADIUS = 24;
     /** 浮岛基础高度范围，与天然末地外岛同高，自然融入末地空域。 */
