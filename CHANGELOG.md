@@ -218,6 +218,45 @@ All notable changes to Minecraft Sails Edition are documented in this file.
   damage at once and kill an 8-health wisp outright. This was a bug, not an
   intentional self-death mechanic.
 
+### Changed — 2026-12-26（回响传送门遗迹：4×5 门框、虚晶蛙明灯冠饰与末地烛）
+
+- **Echo Portal Ruin frame refined to 4×5, still on `26.4.1-sails.5`**:
+  - The old 7×10 broken portal matrices were replaced by a 4-wide × 5-high
+    rectangular frame outline (shared corners; local `x=-2..1`, `y=0..4`,
+    `z=0`, 14 frame cells around an interior 2×3 opening). Three deterministic
+    4×5 masonry variants mix `sails:echo_bricks`, `sails:voidcrystal_block`,
+    `sails:voidcrystal_bricks` and `minecraft:obsidian`, rotated to one of four
+    directions. No portal block is placed.
+  - **Top crown** (`appendRuinCrown`): directly above the top frame row
+    (`baseY+5`), two adjacent `sails:voidcrystal_froglight` blocks sit at
+    `x=-1,0` in place of vanilla ruined-portal gold blocks; each variant adds
+    stairs or slabs at `x=-2` / `x=1` (stairs face the frame centre: EAST on
+    the left, WEST on the right) and one cap slab on top of a lamp (`y+1`).
+  - **End rods** (`appendEndRods`, `END_RODS_PER_ISLAND = 2`): every island now
+    places exactly two vertical `minecraft:end_rod` blocks on the island
+    surface (`surfaceY+1`). Rods prefer a ring 7.0–16.0 blocks from the island
+    centre with ≥6-block separation across up to three relaxing passes
+    (minimum radius 6.2, separation 4/2 blocks), skipping the platform, pools,
+    chorus-tree columns (`wy..wy+2`), ore/slab ground cells and columns with
+    thickness <2, with an exhaustive island-column fallback so two rods are
+    always placed.
+  - **Live verification (Despotes, New World site centre `(560280, 561304)`,
+    `floorY=64`, `baseY=65`, rotation 180°)**: parsed flushed chunk
+    `r.1094.1096.mca` — frame plane `z=561304`, `x=560279..560282`,
+    `y=65..69`: 14 frame cells + 6 air cells, materials `obsidian` 4,
+    `echo_bricks` 4, `voidcrystal_bricks` 3, `voidcrystal_block` 3; crown at
+    `y=70` has `voidcrystal_froglight` at `(560280,70,561304)` and
+    `(560281,70,561304)`, `echo_brick_stairs` and a cap `echo_brick_slab` at
+    `(560281,71,561304)`; exactly two `end_rod` blocks at
+    `(560269,62,561310)` and `(560288,64,561303)`, each on `end_stone` with
+    air above; one chest at `(560278,65,561302)` with
+    `LootTable = sails:chests/echo_portal_ruin`; the island's 5-block pool
+    pairs with 1 `voidcrystal_frog` and 9 `echo_wisp`. In-game MDL screenshots
+    confirm the smaller frame, glowing crown and both end rods.
+  - Updated `docs/drops/drop-1-echoes/DESIGN_CN.md` (§4.4), `README_CN.md`
+    and `README.md`; no new Java classes or patch operations required beyond
+    the regenerated `EchoPortalRuinPiece` classes.
+
 ### Added — 2026-12-24 (v0.5g-split + Echo Wisp animation v0.6)
 
 - **Split voidcrystal ore / cluster (art v0.5g-split)**:

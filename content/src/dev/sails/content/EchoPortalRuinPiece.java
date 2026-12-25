@@ -87,50 +87,39 @@ public class EchoPortalRuinPiece extends StructurePiece {
             Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath("sails", "chests/echo_portal_ruin"));
     /** 平台水平半径：9×9，四角切去。 */
     private static final int RUIN_PLATFORM_RADIUS = 4;
-    /** 门框矩阵最高行距平台基座（baseY）的偏移。 */
-    private static final int RUIN_FRAME_TOP = 9;
+    /** 门框外轮廓：宽 4 格、高 5 格（四角共享，内部 2×3 门洞），顶行距平台基座 baseY 的偏移。 */
+    private static final int RUIN_FRAME_TOP = 4;
+    private static final int RUIN_FRAME_WIDTH = 4;
+    private static final int RUIN_FRAME_HEIGHT = 5;
     /**
-     * 三种残缺门框矩阵（从顶行 y=+9 到底行 y=0，宽 7 列映射为 x=-3..3，门框平面 z=0）。
-     * O=黑曜石 E=回响砖 B=虚晶砖 V=虚晶块 C=雕纹虚晶砖 S/T=回响/虚晶砖下半砖 .=空缺
+     * 三种 4×5 外轮廓矩形门框砌法（从顶行 y=+4 到底行 y=0，宽 4 列映射为 x=-2..1，门框平面 z=0）。
+     * O=黑曜石 E=回响砖 B=虚晶砖 V=虚晶块 C=雕纹虚晶砖 .=内部 2×3 门洞
      */
     private static final String[][] RUIN_FRAME_VARIANTS = {
-            { // 残拱：左柱完整、右柱断在第五层，顶拱只剩左侧与中心拱心石
-                    "OEBVCE.",
-                    "E......",
-                    "B......",
-                    "E......",
-                    "E.....T",
-                    "B.....B",
-                    "E.....E",
-                    "E.....E",
-                    "O.....O",
-                    "OE...BO"
+            { // 黑曜石角柱 + 混砌残门
+                    "OEBO",
+                    "V..O",
+                    "O..E",
+                    "B..B",
+                    "OEVO"
             },
-            { // 缺角方门：左右柱均到顶，右上角与右半门楣缺失
-                    ".......",
-                    "OEBVC..",
-                    "E.....E",
-                    "B.....E",
-                    "E.....B",
-                    "E.....V",
-                    "B.....E",
-                    "E.....E",
-                    "O.....O",
-                    "OE...BO"
+            { // 虚晶主导的缺角配色
+                    "BVEO",
+                    "V..B",
+                    "E..V",
+                    "B..O",
+                    "OBEV"
             },
-            { // 高瘦破门：5 格宽门框，左柱高、右柱断在第六层
-                    ".OEVC..",
-                    ".E.....",
-                    ".B.....",
-                    ".E...T.",
-                    ".E...B.",
-                    ".E...E.",
-                    ".B...E.",
-                    ".E...E.",
-                    ".O...O.",
-                    ".OE.BO."
+            { // 回响砖主导的倾斜配色
+                    "EOBV",
+                    "O..E",
+                    "B..O",
+                    "E..V",
+                    "BVOE"
             }
     };
+    /** 每座岛固定随机生成 2 根末地烛（立于岛面，避让遗迹、水坑、紫颂树与地面碎板）。 */
+    private static final int END_RODS_PER_ISLAND = 2;
 
     // ---- 原版末地噪声复用参数 ----
     /** 与原版 end/base_3d_noise 相同的 BlendedNoise 参数。 */
@@ -1032,18 +1021,19 @@ public class EchoPortalRuinPiece extends StructurePiece {
             }
         }
 
-        // 2. 残缺门框：回响砖 / 虚晶块 / 虚晶砖 / 雕纹虚晶砖 / 黑曜石。
+        // 2. 4×5 外轮廓矩形门框（四角共享，内部 2×3 门洞）：回响砖 / 虚晶块 / 虚晶砖 / 黑曜石。
         String[] frame = RUIN_FRAME_VARIANTS[variant];
-        for (int row = 0; row < frame.length; row++) {
+        for (int row = 0; row < RUIN_FRAME_HEIGHT; row++) {
             int localY = RUIN_FRAME_TOP - row;
             String line = frame[row];
-            for (int col = 0; col < line.length(); col++) {
+            for (int col = 0; col < RUIN_FRAME_WIDTH; col++) {
                 BlockState state = ruinFrameState(line.charAt(col));
                 if (state != null) {
-                    putRuinLocal(local, col - 3, baseY + localY, 0, state);
+                    putRuinLocal(local, col - 2, baseY + localY, 0, state);
                 }
             }
         }
+        appendRuinCrown(local, baseY, variant);
 
         // 3. 平台附着装饰：末地石砖 / 紫珀墙与铁栏杆、阶梯残件与吊坠残墙。
         putRuinDecoration(local, columns, -2, baseY, -4,
@@ -1087,7 +1077,11 @@ public class EchoPortalRuinPiece extends StructurePiece {
         }
 
         // 6. 平台外围地面：末地石铺地或带虚晶簇的虚晶矿石。
-        appendRuinGround(placements, random, columns, waterCells, treeCells, centerX, centerZ, rotation, oreGround);
+        Set<Long> groundUsed = new HashSet<>();
+        appendRuinGround(placements, random, columns, waterCells, treeCells, centerX, centerZ, rotation,
+                oreGround, groundUsed);
+        // 7. 岛上随机 2 根末地烛，避让平台、水坑、紫颂树与地面装饰。
+        appendEndRods(placements, random, columns, waterCells, treeCells, groundUsed, centerX, centerZ);
         return chestPos;
     }
 
@@ -1170,6 +1164,34 @@ public class EchoPortalRuinPiece extends StructurePiece {
         };
     }
 
+    /**
+     * 门框顶部残冠：紧贴 4×5 门框顶行（baseY+5），中间固定 2 个虚晶蛙明灯（替代原版金块），
+     * 两侧按变体配置台阶/半砖，并在其中一个明灯顶上压一块残半砖，形成残破的檐冠轮廓。
+     */
+    private static void appendRuinCrown(Map<Long, BlockState> local, int baseY, int variant) {
+        int y = baseY + RUIN_FRAME_TOP + 1;
+        BlockState light = SailsContent.VOIDCRYSTAL_FROGLIGHT.defaultBlockState();
+        putRuinLocal(local, -1, y, 0, light);
+        putRuinLocal(local, 0, y, 0, light);
+        switch (variant) {
+            case 0 -> {
+                putRuinLocal(local, -2, y, 0, ruinStairs(SailsContent.ECHO_BRICK_STAIRS, Direction.EAST));
+                putRuinLocal(local, 1, y, 0, ruinStairs(SailsContent.VOIDCRYSTAL_BRICK_STAIRS, Direction.WEST));
+                putRuinLocal(local, -1, y + 1, 0, ruinSlab(SailsContent.ECHO_BRICK_SLAB));
+            }
+            case 1 -> {
+                putRuinLocal(local, -2, y, 0, ruinSlab(SailsContent.ECHO_BRICK_SLAB));
+                putRuinLocal(local, 1, y, 0, ruinStairs(SailsContent.VOIDCRYSTAL_BRICK_STAIRS, Direction.WEST));
+                putRuinLocal(local, 0, y + 1, 0, ruinSlab(SailsContent.VOIDCRYSTAL_BRICK_SLAB));
+            }
+            default -> {
+                putRuinLocal(local, -2, y, 0, ruinStairs(SailsContent.VOIDCRYSTAL_BRICK_STAIRS, Direction.EAST));
+                putRuinLocal(local, 1, y, 0, ruinSlab(SailsContent.ECHO_BRICK_SLAB));
+                putRuinLocal(local, -1, y + 1, 0, ruinSlab(SailsContent.ECHO_BRICK_SLAB));
+            }
+        }
+    }
+
     private static BlockState ruinWall(Block wall, boolean up, boolean west, boolean east,
                                        boolean north, boolean south) {
         return wall.defaultBlockState()
@@ -1203,7 +1225,7 @@ public class EchoPortalRuinPiece extends StructurePiece {
     private static void appendRuinGround(List<Placement> placements, RandomSource random,
                                          Map<Long, IslandColumn> columns, Set<Long> waterCells,
                                          Map<Long, BlockState> treeCells, int centerX, int centerZ,
-                                         Rotation rotation, boolean oreGround) {
+                                         Rotation rotation, boolean oreGround, Set<Long> groundUsed) {
         double minSqr = 25.0D; // 平台边框外的环带起点
         double maxRadius = EchoPortalRuinStructure.RUIN_CLEAR_RADIUS + 0.8D;
         double maxSqr = maxRadius * maxRadius;
@@ -1247,6 +1269,7 @@ public class EchoPortalRuinPiece extends StructurePiece {
                 continue;
             }
             oreSpots.add(new int[]{rdx, rdz});
+            groundUsed.add(lookup);
             VoidcrystalPreset preset = VoidcrystalPreset.values()[random.nextInt(5)];
             placements.add(new Placement(wx, wy, wz,
                     SailsContent.VOIDCRYSTAL_ORE.defaultBlockState().setValue(SailsOreBlock.PRESET, preset)));
@@ -1299,7 +1322,107 @@ public class EchoPortalRuinPiece extends StructurePiece {
                 default -> ruinSlab(Blocks.END_STONE_BRICK_SLAB);
             };
             placements.add(new Placement(wx, wy + 1, wz, chip));
+            groundUsed.add(lookup);
             debrisPlaced++;
+        }
+    }
+
+    /**
+     * 在岛面随机放置 2 根竖直末地烛：避开 9×9 平台与遗迹净空、水坑、紫颂树贴邻列以及地面矿石/碎板，
+     * 并尽量让两根末地烛相隔 6 格以上；随机失败时逐级放宽间距与最小半径，仍保证恰好 2 根。
+     */
+    private static void appendEndRods(List<Placement> placements, RandomSource random,
+                                      Map<Long, IslandColumn> columns, Set<Long> waterCells,
+                                      Map<Long, BlockState> treeCells, Set<Long> groundUsed,
+                                      int centerX, int centerZ) {
+        List<int[]> rods = new ArrayList<>();
+        for (int pass = 0; pass < 3 && rods.size() < END_RODS_PER_ISLAND; pass++) {
+            int attempts = pass == 0 ? 500 : 900;
+            double minRadius = pass == 2 ? 6.2D : 7.0D;
+            double minSepSqr = pass == 0 ? 36.0D : (pass == 1 ? 16.0D : 4.0D);
+            for (int attempt = 0; attempt < attempts && rods.size() < END_RODS_PER_ISLAND; attempt++) {
+                int dx = random.nextInt(33) - 16;
+                int dz = random.nextInt(33) - 16;
+                double r2 = dx * (double) dx + dz * (double) dz;
+                if (r2 < minRadius * minRadius || r2 > 16.0D * 16.0D) {
+                    continue;
+                }
+                Long lookup = packColumn(dx, dz);
+                IslandColumn column = columns.get(lookup);
+                if (column == null || column.thickness < 2 || waterCells.contains(lookup)
+                        || groundUsed.contains(lookup)) {
+                    continue;
+                }
+                int wx = centerX + dx;
+                int wz = centerZ + dz;
+                int wy = column.surfaceY;
+                boolean blockedByTree = false;
+                for (int dy = 0; dy <= 2; dy++) {
+                    if (treeCells.containsKey(new BlockPos(wx, wy + dy, wz).asLong())) {
+                        blockedByTree = true;
+                        break;
+                    }
+                }
+                if (blockedByTree) {
+                    continue;
+                }
+                boolean tooClose = false;
+                for (int[] rod : rods) {
+                    int ddx = dx - rod[0];
+                    int ddz = dz - rod[1];
+                    if (ddx * ddx + ddz * ddz < minSepSqr) {
+                        tooClose = true;
+                        break;
+                    }
+                }
+                if (tooClose) {
+                    continue;
+                }
+                placements.add(new Placement(wx, wy + 1, wz, Blocks.END_ROD.defaultBlockState()));
+                rods.add(new int[]{dx, dz});
+            }
+        }
+        if (rods.size() >= END_RODS_PER_ISLAND) {
+            return;
+        }
+        // 极端小岛兜底：遍历全部岛面列，仍避开所有占用，确保固定 2 根。
+        for (IslandColumn column : columns.values()) {
+            if (rods.size() >= END_RODS_PER_ISLAND) {
+                break;
+            }
+            Long lookup = packColumn(column.dx, column.dz);
+            double r2 = column.dx * (double) column.dx + column.dz * (double) column.dz;
+            if (column.thickness < 2 || r2 < 36.0D || waterCells.contains(lookup)
+                    || groundUsed.contains(lookup)) {
+                continue;
+            }
+            int wx = centerX + column.dx;
+            int wz = centerZ + column.dz;
+            int wy = column.surfaceY;
+            boolean blocked = false;
+            for (int dy = 0; dy <= 2; dy++) {
+                if (treeCells.containsKey(new BlockPos(wx, wy + dy, wz).asLong())) {
+                    blocked = true;
+                    break;
+                }
+            }
+            if (blocked) {
+                continue;
+            }
+            boolean tooClose = false;
+            for (int[] rod : rods) {
+                int ddx = column.dx - rod[0];
+                int ddz = column.dz - rod[1];
+                if (ddx * ddx + ddz * ddz < 4.0D) {
+                    tooClose = true;
+                    break;
+                }
+            }
+            if (tooClose) {
+                continue;
+            }
+            placements.add(new Placement(wx, wy + 1, wz, Blocks.END_ROD.defaultBlockState()));
+            rods.add(new int[]{column.dx, column.dz});
         }
     }
 
