@@ -218,6 +218,34 @@ All notable changes to Minecraft Sails Edition are documented in this file.
   damage at once and kill an 8-health wisp outright. This was a bug, not an
   intentional self-death mechanic.
 
+### Changed — 2026-12-28（外岛虚晶矿：嵌入末地石表层 + 内部埋藏矿脉 + 降低概率）
+
+- **Outer-End voidcrystal generation reworked — still on `26.4.1-sails.5` (no version bump)**:
+  - **Ore embedded in end stone**: `VoidcrystalOutcropFeature` now replaces
+    the surface `end_stone` block itself (`origin.below()`) with
+    `sails:voidcrystal_ore[preset=p0..p4]` and places the same-preset
+    `sails:voidcrystal_cluster` in the air cell above (`origin`), so the ore
+    block is flush with the island surface instead of protruding one block
+    above it.
+  - **Buried end-stone veins**: every trigger also calls
+    `placeBuriedVein(...)`, growing a connected 1–4 block vein of the same
+    preset inside end stone below the surface (`origin.y - 2` down to
+    `origin.y - 8`). Only end stone with a non-air, non-replaceable block
+    above (truly buried, never exposed on slopes/air) is replaced; buried
+    blocks carry no cluster, and a short random search (`±3` horizontally,
+    depth 2–4) falls back when the column directly below the surface ore is
+    too thin.
+  - **Lower surface density**: `sails:voidcrystal_outcrops` `rarity_filter`
+    `chance` raised from `16` to `32` (halving trigger frequency); each
+    trigger still grows 1–3 embedded surface ore+cluster spots in nearby
+    columns, skipping chorus plants, water and non-end-stone cover.
+  - **Verification status**: `content/build.sh` compiles 39 classes with
+    JDK 25; live MDL/Despotes verification was not run in this cloud-host
+    session (Windows Minecraft instance offline) and is left for the next
+    Windows session.
+  - Synchronized `docs/drops/drop-1-echoes/DESIGN_CN.md`, `README_CN.md`
+    and `README.md`.
+
 ### Changed — 2026-12-26（回响传送门遗迹：门框真正残破、岛面矿簇与外岛虚晶露头）
 
 - **Echo Portal Ruin frame made genuinely broken, island ore clusters made
